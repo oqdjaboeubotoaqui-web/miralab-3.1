@@ -1,0 +1,2860 @@
+--@ArceusMetadata:OnAmITwnMCUUXjByOwNfMHZAY1BhURFhMiECfH4TWlFQAUEaZ0BDRQcQPF1nCgl+REMJRnBlT018GWcrJAQTKFpKERIkVhU3OyYyMDd9bQdTcmdmQAViZ0NtRjJBBDE5NRFzMFdRHgADUgJpVgRTA1oRX3QFDSkQTwARdndWVjFGIDwAAVh+SUEEBGlLAHFnen15cTo6Vw0ncmlWFCl4WCcFJVsFKz8zVmtxE1gFGgJcGigQU1cWCxpXZwoJeEpADEN0Y0lNOQ==
+-- MiraLab 3.1 — cópia local revisada; alterações não publicadas.
+-- Créditos: Cue, Claude (Anthropic) e Qwen (Alibaba), que ajudaram a montar este hub.
+-- Se der erro na hora de iniciar, ele aparece na tela numa caixa vermelha (e também no Output).
+local __ok,__err=xpcall(function()
+local Players = game:GetService("Players")
+local Workspace = game:GetService("Workspace")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local SoundService = game:GetService("SoundService")
+local HttpService = game:GetService("HttpService")
+local GuiService = game:GetService("GuiService")
+local Lighting = game:GetService("Lighting")
+local Stats = game:GetService("Stats")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+local ATTRIBUTE = "CrosshairPackV4" -- mantido para compatibilidade com dados salvos
+local PALETTE = {
+	{name="Branco",color=Color3.fromRGB(245,247,255)},
+	{name="Vermelho",color=Color3.fromRGB(255,60,60)},
+	{name="Verde",color=Color3.fromRGB(60,255,120)},
+	{name="Ciano",color=Color3.fromRGB(60,220,255)},
+	{name="Amarelo",color=Color3.fromRGB(255,220,60)},
+	{name="Rosa",color=Color3.fromRGB(255,90,220)},
+	{name="Laranja",color=Color3.fromRGB(255,150,40)},
+	{name="Roxo",color=Color3.fromRGB(170,90,255)},
+}
+
+local OUTLINE=Color3.fromRGB(10,12,16)
+local DARK=Color3.fromRGB(30,62,100)
+local GREEN=Color3.fromRGB(70,205,235)
+local BLUE=Color3.fromRGB(86,170,240)
+local RED=Color3.fromRGB(150,40,45)
+local WHITE=Color3.fromRGB(245,247,255)
+local GOOD=Color3.fromRGB(60,255,120)
+local WARN=Color3.fromRGB(255,220,60)
+local BAD=Color3.fromRGB(255,80,80)
+local BONE=Color3.fromRGB(238,238,232)
+local SOCKET=Color3.fromRGB(18,20,26)
+local VISOR=Color3.fromRGB(155,220,240)
+local AMBER=Color3.fromRGB(255,178,36)
+local STRIP=Color3.fromRGB(60,125,190)
+local THEMES={
+{name="Azul Claro",dark=Color3.fromRGB(30,62,100),blue=Color3.fromRGB(86,170,240),green=Color3.fromRGB(70,205,235),strip=Color3.fromRGB(60,125,190)},
+{name="Padrão",dark=Color3.fromRGB(25,28,36),blue=Color3.fromRGB(60,80,150),green=Color3.fromRGB(30,155,110),strip=Color3.fromRGB(45,60,110)},
+{name="Sangue",dark=Color3.fromRGB(24,9,11),blue=Color3.fromRGB(135,14,24),green=Color3.fromRGB(190,24,34),strip=Color3.fromRGB(78,8,14)},
+{name="Vidro Fosco",dark=Color3.fromRGB(28,42,58),blue=Color3.fromRGB(67,151,190),green=Color3.fromRGB(70,190,190),strip=Color3.fromRGB(57,105,135),font=Enum.Font.GothamMedium,corner=14,glass=true},
+{name="WhatsApp",dark=Color3.fromRGB(24,42,36),blue=Color3.fromRGB(37,211,102),green=Color3.fromRGB(0,168,132),strip=Color3.fromRGB(7,94,84),font=Enum.Font.Roboto,corner=16},
+{name="Lavanda",dark=Color3.fromRGB(35,27,53),blue=Color3.fromRGB(143,105,212),green=Color3.fromRGB(180,130,235),strip=Color3.fromRGB(83,62,128),font=Enum.Font.GothamMedium,corner=12},
+}
+
+local DEFAULTS = {
+	-- mira
+	style=1,color=1,targetColor=2,size=1,alpha=1,gap=0,
+	outline=true,dot=false,rainbow=false,anim=true,interactive=true,hidden=false,
+	-- posição e estado do painel
+	open=true,compact=false,edit=false,tab=1,hubX=12,hubY=70,hubScale=1,
+	-- opções de gráficos e desempenho
+	profile=0,quality=5,savedQuality=false,
+	stripParticles=true,stripShadows=true,stripEffects=true,stripWater=true,
+	eco=false,autoPerf=false,netSaver=true,
+	-- filtro de cor (o hub cria o próprio efeito de correção de cor)
+	grade=1,
+	-- resolução, tema e outros extras
+	res=100,resAuto=false,theme=1,themeVersion=2,hubAlpha=.15,rot=0,teamColor=true,lowHp=true,slot1="",slot2="",slot3="",slot4="",
+	-- valores dos sliders de movimento e do shift lock
+	speedVal=70,speedMode=1,flyVal=90,jumpVal=100,gravVal=80,fovVal=95,
+	lockBtn=false,menuHotkey=true,
+	autoReconnect=false,
+}
+local config = table.clone(DEFAULTS)
+
+-- se o hub já estava aberto, fecha o antigo antes de criar o novo
+local previous = playerGui:FindFirstChild("CrosshairUI")
+if previous then
+	local s = previous:FindFirstChild("Shutdown")
+	if s and s:IsA("BindableEvent") then s:Fire() end
+	previous:Destroy()
+end
+
+local gui = Instance.new("ScreenGui")
+gui.Name="CrosshairUI"; gui.ResetOnSpawn=false; gui.IgnoreGuiInset=true
+gui.ZIndexBehavior=Enum.ZIndexBehavior.Sibling; gui.Parent=playerGui
+
+local shutdown=Instance.new("BindableEvent"); shutdown.Name="Shutdown"; shutdown.Parent=gui
+
+local connections = {}
+local running = true
+local updateUI, updateLayout, persist, setProfile, applyProfile, applyTheme
+local MV,themeBlur
+
+local function connect(sig, cb)
+	local c = sig:Connect(cb); table.insert(connections, c); return c
+end
+
+-- Peças que formam a mira e as funções que desenham cada uma
+local function newRig()
+	return {movers={},growers={},tint={},outlines={},spin=nil,among=nil,stick=nil,compass=nil,
+		idle=0,sit=0,phase=0,spread=0,lastTotal=-1}
+end
+local function reg(rig,obj,stroke) table.insert(rig.tint,{obj=obj,stroke=stroke==true,dark=false}) end
+
+local function addLine(rig,parent,color,w,h,x,y,rot,noTint)
+	local f=Instance.new("Frame")
+	f.BorderSizePixel=0; f.AnchorPoint=Vector2.new(.5,.5)
+	f.Size=UDim2.fromOffset(w,h); f.Position=UDim2.fromOffset(x,y)
+	f.Rotation=rot or 0; f.BackgroundColor3=color; f.Parent=parent
+	local s=Instance.new("UIStroke"); s.Color=OUTLINE; s.Transparency=.35; s.Thickness=1; s.Parent=f
+	table.insert(rig.outlines,s)
+	if not noTint then reg(rig,f,false) end
+	return f
+end
+local function addRound(rig,parent,color,w,h,x,y,r,noTint)
+	local f=addLine(rig,parent,color,w,h,x,y,0,noTint)
+	local c=Instance.new("UICorner"); c.CornerRadius=UDim.new(0,r); c.Parent=f
+	return f
+end
+local function addDot(rig,parent,color,d,x,y,noTint)
+	return addRound(rig,parent,color,d,d,x or 0,y or 0,math.ceil(d/2),noTint)
+end
+local function addRing(rig,parent,color,d,th)
+	local f=Instance.new("Frame")
+	f.AnchorPoint=Vector2.new(.5,.5); f.Size=UDim2.fromOffset(d,d)
+	f.Position=UDim2.fromOffset(0,0); f.BackgroundTransparency=1; f.Parent=parent
+	local c=Instance.new("UICorner"); c.CornerRadius=UDim.new(1,0); c.Parent=f
+	local s=Instance.new("UIStroke"); s.Color=color; s.Thickness=th; s.Parent=f
+	reg(rig,s,true); table.insert(rig.growers,{frame=f,base=d})
+	return f
+end
+local function addEllipse(rig,parent,color,w,h,th)
+	local f=Instance.new("Frame")
+	f.AnchorPoint=Vector2.new(.5,.5); f.Size=UDim2.fromOffset(w,h)
+	f.Position=UDim2.fromOffset(0,0); f.BackgroundTransparency=1; f.Parent=parent
+	local c=Instance.new("UICorner"); c.CornerRadius=UDim.new(1,0); c.Parent=f
+	local s=Instance.new("UIStroke"); s.Color=color; s.Thickness=th; s.Parent=f
+	reg(rig,s,true)
+	return f
+end
+local function addPivot(rig,parent)
+	local f=Instance.new("Frame")
+	f.AnchorPoint=Vector2.new(.5,.5); f.Size=UDim2.fromOffset(0,0)
+	f.Position=UDim2.fromOffset(0,0); f.BackgroundTransparency=1; f.Parent=parent
+	return f
+end
+local function addLimb(rig,parent,color,w,h,x,y)
+	local f=addRound(rig,parent,color,w,h,x,y,math.ceil(w/2))
+	f.AnchorPoint=Vector2.new(.5,0)
+	return f
+end
+local function mv(rig,f,dx,dy)
+	table.insert(rig.movers,{frame=f,x=f.Position.X.Offset,y=f.Position.Y.Offset,dx=dx,dy=dy})
+end
+local function shade(c) return Color3.new(c.R*.62,c.G*.62,c.B*.62) end
+local DIAG=.7071
+
+local function cross(rig,p,c,gap,len,th,skipTop)
+	local h=len/2
+	if not skipTop then mv(rig,addLine(rig,p,c,th,len,0,-(gap+h)),0,-1) end
+	mv(rig,addLine(rig,p,c,th,len,0,gap+h),0,1)
+	mv(rig,addLine(rig,p,c,len,th,-(gap+h),0),-1,0)
+	mv(rig,addLine(rig,p,c,len,th,gap+h,0),1,0)
+end
+
+-- Estilos de mira disponíveis (inclui os clássicos e o Among Us)
+local STYLES = {
+{name="Cruz",build=function(r,p,c) cross(r,p,c,6,10,2,false) end},
+{name="Ponto",build=function(r,p,c) addDot(r,p,c,5) end},
+{name="Círculo",build=function(r,p,c) addRing(r,p,c,22,2) end},
+{name="Círculo+Ponto",build=function(r,p,c) addRing(r,p,c,22,2); addDot(r,p,c,4) end},
+{name="X",build=function(r,p,c)
+	for _,sx in ipairs({-1,1}) do for _,sy in ipairs({-1,1}) do
+		mv(r,addLine(r,p,c,11,2,sx*7.4,sy*7.4,sx==sy and 45 or -45),sx*DIAG,sy*DIAG)
+	end end
+end},
+{name="Cantos",build=function(r,p,c)
+	for _,sx in ipairs({-1,1}) do for _,sy in ipairs({-1,1}) do
+		mv(r,addLine(r,p,c,8,2,sx*7,sy*11),sx*DIAG,sy*DIAG)
+		mv(r,addLine(r,p,c,2,8,sx*11,sy*7),sx*DIAG,sy*DIAG)
+	end end
+end},
+{name="Chevron",build=function(r,p,c)
+	mv(r,addLine(r,p,c,12,2,-4.2,3.8,45),-DIAG,DIAG)
+	mv(r,addLine(r,p,c,12,2,4.2,3.8,-45),DIAG,DIAG)
+	addDot(r,p,c,3)
+end},
+{name="T",build=function(r,p,c) cross(r,p,c,6,10,2,true) end},
+{name="Dinâmica",build=function(r,p,c) cross(r,p,c,5,12,2,false) end},
+{name="Sniper",build=function(r,p,c)
+	addRing(r,p,c,40,2)
+	mv(r,addLine(r,p,c,16,2,-28,0),-1,0); mv(r,addLine(r,p,c,16,2,28,0),1,0)
+	mv(r,addLine(r,p,c,2,16,0,-28),0,-1); mv(r,addLine(r,p,c,2,16,0,28),0,1)
+	mv(r,addLine(r,p,c,6,2,-11,0),-1,0); mv(r,addLine(r,p,c,6,2,11,0),1,0)
+	mv(r,addLine(r,p,c,2,6,0,-11),0,-1); mv(r,addLine(r,p,c,2,6,0,11),0,1)
+	addDot(r,p,c,3)
+end},
+{name="Among Us",build=function(r,p,c)
+	addRound(r,p,c,5,10,-9,1,2)
+	r.tint[#r.tint].dark=true -- a mochila sempre fica mais escura, mesmo trocando a cor
+	local body=addRound(r,p,c,14,17,0,-1,6)
+	local lL=addRound(r,p,c,5,5,-3.5,9,2)
+	local lR=addRound(r,p,c,5,5,3.5,9,2)
+	local visor=addRound(r,p,VISOR,9,6,2.5,-4,3,true)
+		local vs=Instance.new("UIStroke"); vs.Color=VISOR; vs.Thickness=1.5; vs.Transparency=.4; vs.Parent=visor
+		r.among={body=body,lL=lL,lR=lR,stroke=vs}
+	end},
+	{name="Pares",build=function(r,p,c)
+		addDot(r,p,c,4,-7,0); addDot(r,p,c,4,7,0)
+		addLine(r,p,c,2,18,0,0)
+	end},
+	{name="Diamante",build=function(r,p,c)
+		for _,sx in ipairs({-1,1}) do for _,sy in ipairs({-1,1}) do
+			mv(r,addLine(r,p,c,2,10,sx*4,sy*4,sx==sy and 45 or -45),sx*DIAG,sy*DIAG)
+		end end
+		addDot(r,p,c,3)
+	end},
+
+}
+
+-- Combinações prontas de mira (estilo, cor, tamanho...)
+local CROSS_PRESETS = {
+	{name="Competitiva",style=1,color=3,targetColor=2,size=.9,alpha=1,gap=1,outline=true,dot=false,rainbow=false,interactive=true,anim=true},
+	{name="Minimalista",style=2,color=1,targetColor=2,size=1,alpha=.9,gap=0,outline=true,dot=false,rainbow=false,interactive=false,anim=false},
+	{name="Sniper",style=10,color=2,targetColor=5,size=1.1,alpha=1,gap=0,outline=true,dot=false,rainbow=false,interactive=false,anim=false},
+	{name="Neon",style=4,color=4,targetColor=6,size=1.2,alpha=1,gap=0,outline=false,dot=false,rainbow=true,interactive=true,anim=true},
+	{name="Discreta",style=6,color=1,targetColor=2,size=.9,alpha=.6,gap=2,outline=false,dot=false,rainbow=false,interactive=true,anim=false},
+	{name="Diversão",style=11,color=6,targetColor=5,size=1.4,alpha=1,gap=0,outline=true,dot=false,rainbow=false,interactive=true,anim=true},
+	{name="Pares",style=12,color=4,targetColor=2,size=1,alpha=1,gap=1,outline=true,dot=false,rainbow=false,interactive=false,anim=false},
+}
+local presetIdx=0
+
+-- A mira fica presa numa caixinha no centro da tela, pra não escapar pros lados
+local holder=Instance.new("Frame")
+holder.Name="CrosshairHolder"; holder.AnchorPoint=Vector2.new(.5,.5)
+holder.Position=UDim2.fromScale(.5,.5); holder.Size=UDim2.fromOffset(0,0)
+holder.BackgroundTransparency=1; holder.ZIndex=5; holder.Parent=gui
+local holderScale=Instance.new("UIScale"); holderScale.Parent=holder
+
+local art,artScale,rig
+local previewParent
+local previewArt,previewScale,previewRig
+local pulse,aimAmount=0,0
+local aimState={friend=false,hp=false}
+
+local function buildInto(parent,style,color)
+	local r=newRig()
+	local a=Instance.new("Frame")
+	a.Name="Art"; a.Size=UDim2.fromOffset(0,0); a.BackgroundTransparency=1; a.Parent=parent
+	local sc=Instance.new("UIScale"); sc.Parent=a
+	STYLES[style].build(r,a,color)
+	if config.dot and style~=2 then addDot(r,a,color,3) end
+	return a,sc,r
+end
+
+local function applyStyle()
+	if art then art:Destroy() end
+	art,artScale,rig=buildInto(holder,config.style,PALETTE[config.color].color)
+	if previewArt then previewArt:Destroy(); previewArt=nil end
+	if previewParent then
+		previewArt,previewScale,previewRig=buildInto(previewParent,config.style,PALETTE[config.color].color)
+		previewScale.Scale=.85
+	end
+	aimAmount=0
+	holder.Visible=not config.hidden
+end
+
+-- Animação das miras
+-- Só mexe nas propriedades quando algo realmente mudou: pesa menos por frame e gera menos lixo.
+local function applyTint(r,col)
+	local alpha,outline=config.alpha,config.outline
+	if r.lastCol==col and r.lastAlpha==alpha and r.lastOutline==outline then return end
+	r.lastCol,r.lastAlpha,r.lastOutline=col,alpha,outline
+	local tr=1-alpha
+	local dark=shade(col)
+	for _,t in ipairs(r.tint) do
+		local c=t.dark and dark or col
+		if t.stroke then t.obj.Color=c; t.obj.Transparency=tr
+		else t.obj.BackgroundColor3=c; t.obj.BackgroundTransparency=tr end
+	end
+	local ot=1-(1-.35)*alpha
+	for _,o in ipairs(r.outlines) do o.Enabled=outline; o.Transparency=ot end
+end
+
+local function animateRig(r,a,sc,dt,speed,pulseV,aim,interactive)
+	if not r or not a then return end
+	local wantSpread = interactive and (math.clamp(speed*.14,0,14)+pulseV*10) or 0
+	r.spread += (wantSpread-r.spread)*math.min(dt*10,1)
+	local wantScale = interactive and (1+pulseV*.14+math.clamp(speed*.0015,0,.06)) or 1
+	sc.Scale += (wantScale-sc.Scale)*math.min(dt*12,1)
+
+	local total=r.spread+config.gap
+	if math.abs(total-r.lastTotal)>.02 then
+		r.lastTotal=total
+		for _,m in ipairs(r.movers) do
+			m.frame.Position=UDim2.fromOffset(m.x+m.dx*total,m.y+m.dy*total)
+		end
+		for _,g in ipairs(r.growers) do
+			local d=g.base+total*2
+			g.frame.Size=UDim2.fromOffset(d,d)
+		end
+	end
+
+	local base
+	if config.rainbow then base=Color3.fromHSV((os.clock()*.25)%1,.85,1)
+	else base=PALETTE[config.color].color end
+	local tgt=aimState.friend and GOOD or PALETTE[config.targetColor].color
+	local col=aim>.01 and base:Lerp(tgt,aim) or base
+	if aimState.hp then col=col:Lerp(BAD,.5+.5*math.sin(os.clock()*9)) end
+	applyTint(r,col)
+
+	if r.compass then
+		local cam=Workspace.CurrentCamera
+		if cam then
+			local l=cam.CFrame.LookVector
+			r.compass.Rotation = -math.deg(math.atan2(l.X,l.Z))
+		end
+	end
+
+	if not config.anim then return end
+
+	local walk=math.clamp(speed/18,0,1)
+	r.phase += dt*(5+speed*.3)
+
+	if r.spin then r.spin.f.Rotation += dt*r.spin.speed*(.35+walk) end
+	if r.breathe then
+		local d=r.breathe.base*(1+math.sin(os.clock()*3)*.14)
+		r.breathe.f.Size=UDim2.fromOffset(d,d)
+	end
+
+	if r.among then
+		local s1=math.sin(r.phase)*2.2*walk
+		r.among.lL.Position=UDim2.fromOffset(-3.5,9+s1)
+		r.among.lR.Position=UDim2.fromOffset(3.5,9-s1)
+		r.among.body.Position=UDim2.fromOffset(0,-1-math.abs(s1)*.4)
+		r.among.stroke.Transparency=.25+math.abs(math.sin(r.phase*.6))*.45
+		a.Rotation=math.sin(r.phase*.5)*3*walk
+	elseif r.stick then
+		local s=r.stick
+		if speed<2 then r.idle+=dt else r.idle=0 end
+		local want=(r.idle>=10) and 1 or 0
+		r.sit += (want-r.sit)*math.min(dt*2.5,1)
+		local sw=math.sin(r.phase)*38*walk*(1-r.sit)
+		local bob=math.abs(math.sin(r.phase))*2*walk*(1-r.sit)
+		local drop=r.sit*7
+		s.head.f.Position=UDim2.fromOffset(s.head.x,s.head.y+drop-bob)
+		s.head.f.Rotation=math.sin(r.phase*.5)*5*walk*(1-r.sit)+r.sit*6
+		s.torso.f.Position=UDim2.fromOffset(s.torso.x,s.torso.y+drop-bob)
+		s.torso.f.Size=UDim2.fromOffset(3,14-r.sit*4)
+		s.torso.f.Rotation=r.sit*10
+		s.aL.f.Position=UDim2.fromOffset(s.aL.x,s.aL.y+drop-bob)
+		s.aR.f.Position=UDim2.fromOffset(s.aR.x,s.aR.y+drop-bob)
+		s.aL.f.Rotation=sw*.7*(1-r.sit)+r.sit*28
+		s.aR.f.Rotation=-sw*.7*(1-r.sit)-r.sit*28
+		s.lL.f.Position=UDim2.fromOffset(s.lL.x,s.lL.y+drop-bob)
+		s.lR.f.Position=UDim2.fromOffset(s.lR.x,s.lR.y+drop-bob)
+		s.lL.f.Rotation=(-sw)*(1-r.sit)+(-78)*r.sit
+		s.lR.f.Rotation=(sw)*(1-r.sit)+(-72)*r.sit
+		s.bench.BackgroundTransparency=1-r.sit
+	end
+end
+
+-- Estado da mira quando ela está apontando pra alguém
+local lastAimPlayer = nil
+
+-- Perfis gráficos (de OFF até BATATA)
+local gfx={active=false,snap=nil,created={},conns={},count=0,token=0,scanning=false,P=nil}
+
+local PARTICLES={ParticleEmitter=true,Trail=true,Beam=true,Smoke=true,Fire=true,Sparkles=true}
+local HEAVY={BlurEffect=true,DepthOfFieldEffect=true,SunRaysEffect=true}
+
+local PROFILES={
+	[0]={name="OFF",desc="Nenhuma alteração gráfica."},
+	{name="LOW",desc="Leve: sem partículas/efeitos/sombras, água parada e névoa curta.",
+		quality=1,soft=true,prior=false,shadows=false,particles="strip",pfactor=0,effects="none",water="flat",env=0,softness=0,fog=700,decor=false},
+	{name="MÉDIO",desc="Equilibrado: metade das partículas, sem blur/DoF/raios de sol.",
+		quality=5,soft=true,prior=true,shadows=true,particles="limit",pfactor=.5,effects="light",water="calm",env=.5,softness=.15},
+	{name="BONITO",desc="Visual máximo: Bloom, cores, atmosfera e água rica.",
+		quality=10,soft=false,prior=true,shadows=true,particles="keep",pfactor=1,effects="full",water="rich",env=1,softness=.2},
+	{name="COMPETITIVO",desc="FPS estável com boa visibilidade: sem efeitos, partículas e sombras.",
+		quality=3,soft=true,prior=false,shadows=false,particles="strip",pfactor=0,effects="none",water="flat",env=.3,softness=0,decor=false},
+	{name="CELULAR",desc="Para aparelhos fracos: poucas partículas, sem efeitos, névoa média.",
+		quality=2,soft=true,prior=false,shadows=false,particles="limit",pfactor=.25,effects="none",water="flat",env=0,softness=0,fog=500,decor=false},
+	{name="BATATA",desc="Máximo desempenho: tudo desligado, névoa bem curta.",
+		quality=1,soft=true,prior=false,shadows=false,particles="strip",pfactor=0,effects="none",water="flat",env=0,softness=0,fog=300,decor=false},
+}
+local PROFILE_COUNT=#PROFILES
+local AUTO_NEXT={[0]=4,[3]=2,[2]=4,[1]=6,[4]=5,[5]=6}
+
+-- Filtros de cor. O hub usa um único efeito de correção de cor pra tudo.
+local GRADES = {
+	{ Name = "Nenhuma" },
+	{ Name = "Cinema", Contrast = 0.18, Saturation = 0.2, Brightness = 0.01, Tint = Color3.fromRGB(255, 246, 236) },
+	{ Name = "Frio", Contrast = 0.12, Saturation = 0.05, Brightness = 0, Tint = Color3.fromRGB(200, 225, 255) },
+	{ Name = "Quente", Contrast = 0.1, Saturation = 0.15, Brightness = 0.02, Tint = Color3.fromRGB(255, 225, 190) },
+		{ Name = "P&B", Contrast = 0.2, Saturation = -1, Brightness = 0, Tint = Color3.new(1, 1, 1) },
+		{ Name = "Vivo", Contrast = 0.15, Saturation = 0.5, Brightness = 0.03, Tint = Color3.new(1, 1, 1) },
+		{ Name = "Sombrio", Contrast = 0.25, Saturation = -0.35, Brightness = -0.06, Tint = Color3.fromRGB(210, 205, 225) },
+		{ Name = "Âmbar", Contrast = 0.12, Saturation = 0.22, Brightness = 0.01, Tint = Color3.fromRGB(255, 214, 165) },
+		{ Name = "Maré", Contrast = 0.16, Saturation = 0.12, Brightness = 0.01, Tint = Color3.fromRGB(180, 225, 245) },
+}
+local gradeCC -- o efeito de cor que o próprio hub criou
+
+local function clearGrade()
+	if gradeCC then
+		pcall(function() gradeCC:Destroy() end)
+		gradeCC = nil
+	end
+end
+
+local function applyGrade(i)
+	i = math.clamp(math.floor(tonumber(i) or 1), 1, #GRADES)
+	config.grade = i
+	local g = GRADES[i]
+	if not g or i == 1 or not g.Contrast then
+		clearGrade()
+		return
+	end
+	if not gradeCC or not gradeCC.Parent then
+		local e = Instance.new("ColorCorrectionEffect")
+		e.Name = "CH_ColorGrade"
+		e.Parent = Lighting
+		gradeCC = e
+	end
+	gradeCC.Contrast = g.Contrast
+	gradeCC.Saturation = g.Saturation
+	gradeCC.Brightness = g.Brightness
+	gradeCC.TintColor = g.Tint
+end
+
+-- Guarda o valor original de cada propriedade (só na primeira vez). Devolve true se acabou de guardar.
+local function snap(obj,prop)
+	local s=gfx.snap
+	if not s then return false end
+	local rec=s.objects[obj]
+	if not rec then rec={}; s.objects[obj]=rec end
+	if rec[prop]==nil then rec[prop]=obj[prop]; return true end
+	return false
+end
+
+local function setManaged(obj,prop,value)
+	if not snap(obj,prop) then return false end
+	local ok=pcall(function() obj[prop]=value end)
+	if not ok then return false end
+	local readOk,current=pcall(function() return obj[prop] end)
+	if not readOk or current~=value then return false end
+	local s=gfx.snap
+	if not s then return false end
+	local rec=s.applied[obj]
+	if not rec then rec={}; s.applied[obj]=rec end
+	rec[prop]=value
+	return true
+end
+
+local function handleObject(obj)
+	local P=gfx.P
+	if not gfx.active or not P then return end
+	local cls=obj.ClassName
+	if PARTICLES[cls] then
+		if not config.stripParticles then return end
+		if P.particles=="strip" then
+			if obj.Enabled and setManaged(obj,"Enabled",false) then gfx.count+=1 end
+		elseif P.particles=="limit" and cls=="ParticleEmitter" then
+			local newRate=obj.Rate*P.pfactor
+			if setManaged(obj,"Rate",newRate) then gfx.count+=1 end
+		end
+	elseif obj:IsA("PostEffect") then
+		if not config.stripEffects then return end
+		local e=P.effects
+		if obj.Enabled and (e=="none" or (e=="light" and HEAVY[cls])) and setManaged(obj,"Enabled",false) then
+			gfx.count+=1
+		end
+	elseif obj:IsA("Light") then
+		if config.stripShadows and not P.shadows and obj.Shadows and setManaged(obj,"Shadows",false) then
+			gfx.count+=1
+		end
+	elseif cls=="Explosion" then
+		if config.stripParticles and P.particles=="strip" and obj.Visible then
+			setManaged(obj,"Visible",false)
+		end
+	end
+end
+
+-- Varre o mapa sem montar uma lista gigante e em pedacinhos de ~4ms por frame, pra não travar.
+-- O token cancela varreduras antigas quando você troca de perfil (evita scan duplicado).
+local function scanTree(root,token)
+	local stack={root}
+	local n,t0=0,os.clock()
+	while #stack>0 do
+		if token~=gfx.token or not gfx.active or not running then return end
+		local inst=table.remove(stack)
+		handleObject(inst)
+		for _,ch in ipairs(inst:GetChildren()) do stack[#stack+1]=ch end
+		n+=1
+		if n%64==0 and os.clock()-t0>.004 then
+			task.wait(); t0=os.clock()
+		end
+	end
+end
+
+local function setQuality(q)
+	local level=Enum.QualityLevel["Level"..string.format("%02d",math.clamp(q*2-1,1,21))]
+	pcall(function()
+		settings().Rendering.QualityLevel=level
+		if gfx.snap and settings().Rendering.QualityLevel==level then gfx.snap.renderApplied=level end
+	end)
+	if config.savedQuality then
+		if gfx.snap and gfx.snap.saved==nil then
+			pcall(function() gfx.snap.saved=UserSettings():GetService("UserGameSettings").SavedQualityLevel end)
+		end
+		local savedLevel=Enum.SavedQualitySetting["QualityLevel"..q]
+		pcall(function()
+			local ugs=UserSettings():GetService("UserGameSettings")
+			ugs.SavedQualityLevel=savedLevel
+			if gfx.snap and ugs.SavedQualityLevel==savedLevel then gfx.snap.savedApplied=savedLevel end
+		end)
+	end
+end
+
+local function restoreGfx()
+	gfx.token+=1
+	gfx.scanning=false
+	if not gfx.active then return end
+	gfx.active=false
+	for _,c in ipairs(gfx.conns) do c:Disconnect() end
+	table.clear(gfx.conns)
+	local s=gfx.snap
+	gfx.snap=nil; gfx.P=nil
+	if s then
+		for obj,rec in pairs(s.objects) do
+			if obj.Parent then
+				local applied=s.applied[obj]
+				if applied then
+					for prop,val in pairs(rec) do
+						local expected=applied[prop]
+						if expected~=nil then
+							pcall(function()
+								if obj[prop]==expected then obj[prop]=val end
+							end)
+						end
+					end
+				end
+			end
+		end
+				for prop,val in pairs(s.lighting) do
+					local expected=s.lightingApplied[prop]
+					local controlledByNoFog=(MV and MV.on.nofog and (prop=="FogStart" or prop=="FogEnd"))
+					if controlledByNoFog then
+						if orig.fog then
+							if prop=="FogStart" then orig.fog.st=val else orig.fog.e=val end
+						end
+					elseif expected~=nil then
+						pcall(function() if Lighting[prop]==expected then Lighting[prop]=val end end)
+					end
+			end
+		if s.terrain and s.terrain.obj.Parent then
+			for prop,val in pairs(s.terrain.props) do
+				local expected=s.terrain.applied[prop]
+				if expected~=nil then
+					pcall(function() if s.terrain.obj[prop]==expected then s.terrain.obj[prop]=val end end)
+				end
+			end
+		end
+		if s.render~=nil and s.renderApplied~=nil then
+			pcall(function()
+				if settings().Rendering.QualityLevel==s.renderApplied then settings().Rendering.QualityLevel=s.render end
+			end)
+		end
+		if s.saved~=nil and s.savedApplied~=nil then
+			pcall(function()
+				local ugs=UserSettings():GetService("UserGameSettings")
+				if ugs.SavedQualityLevel==s.savedApplied then ugs.SavedQualityLevel=s.saved end
+			end)
+		end
+	end
+	for _,obj in ipairs(gfx.created) do pcall(function() obj:Destroy() end) end
+	table.clear(gfx.created)
+end
+
+local function ensureEffect(class,props)
+	if Lighting:FindFirstChildOfClass(class) then return end -- respeita o que o jogo já tem
+	local ok,obj=pcall(function()
+		local e=Instance.new(class)
+		for k,v in pairs(props) do e[k]=v end
+		e.Parent=Lighting
+		return e
+	end)
+	if ok and obj then table.insert(gfx.created,obj) end
+end
+
+applyProfile=function()
+	restoreGfx()
+	gfx.count=0
+	if config.profile==0 then return end
+	local P=PROFILES[config.profile]
+	if not P then return end
+	gfx.token+=1
+	local token=gfx.token
+	gfx.active=true; gfx.P=P
+	gfx.snap={objects=setmetatable({},{__mode="k"}),applied=setmetatable({},{__mode="k"}),lighting={},lightingApplied={},terrain=nil,render=nil,renderApplied=nil,saved=nil,savedApplied=nil}
+	local s=gfx.snap
+
+	local function setLighting(prop,val)
+		pcall(function()
+			if s.lighting[prop]==nil then s.lighting[prop]=Lighting[prop] end
+			Lighting[prop]=val
+			if Lighting[prop]==val then s.lightingApplied[prop]=val end
+		end)
+	end
+			if config.stripShadows then
+			if not (MV and MV.on.fullbright) then setLighting("GlobalShadows",P.shadows) end
+		setLighting("EnvironmentDiffuseScale",P.env)
+		setLighting("EnvironmentSpecularScale",P.env)
+		setLighting("ShadowSoftness",P.softness)
+		setLighting("LightingStyle",P.soft and Enum.LightingStyle.Soft or Enum.LightingStyle.Realistic)
+		setLighting("PrioritizeLightingQuality",P.prior)
+	end
+		if P.fog and Lighting.FogEnd>P.fog and not (MV and MV.on.nofog) then
+			setLighting("FogStart",math.min(Lighting.FogStart,P.fog*.6))
+			setLighting("FogEnd",P.fog)
+		end
+
+	local t=Workspace:FindFirstChildOfClass("Terrain")
+	if t and (config.stripWater or P.decor==false) then
+		s.terrain={obj=t,props={},applied={}}
+		for _,prop in ipairs({"WaterReflectance","WaterWaveSize","WaterWaveSpeed","Decoration"}) do
+			pcall(function() s.terrain.props[prop]=t[prop] end)
+		end
+		local function setTerrain(prop,val)
+			pcall(function()
+				t[prop]=val
+				if t[prop]==val then s.terrain.applied[prop]=val end
+			end)
+		end
+		if config.stripWater then
+			if P.water=="flat" then
+				setTerrain("WaterReflectance",0); setTerrain("WaterWaveSize",0); setTerrain("WaterWaveSpeed",0)
+			elseif P.water=="calm" then
+				setTerrain("WaterReflectance",.3); setTerrain("WaterWaveSize",.1); setTerrain("WaterWaveSpeed",5)
+			else
+				setTerrain("WaterReflectance",.85); setTerrain("WaterWaveSize",.35); setTerrain("WaterWaveSpeed",12)
+			end
+		end
+		if P.decor==false then setTerrain("Decoration",false) end
+	end
+	pcall(function() s.render=settings().Rendering.QualityLevel end)
+	if config.savedQuality then
+		pcall(function() s.saved=UserSettings():GetService("UserGameSettings").SavedQualityLevel end)
+	end
+	setQuality(config.quality)
+
+	if P.effects=="full" and config.stripEffects then
+		ensureEffect("BloomEffect",{Intensity=.9,Size=26,Threshold=1.1})
+		ensureEffect("ColorCorrectionEffect",{Saturation=.14,Contrast=.08,Brightness=.02})
+		ensureEffect("SunRaysEffect",{Intensity=.11,Spread=.6})
+		ensureEffect("DepthOfFieldEffect",{FarIntensity=.12,FocusDistance=60,InFocusRadius=45})
+		ensureEffect("Atmosphere",{Density=.28,Offset=.1,Haze=1.1,Glare=.12,
+			Color=Color3.fromRGB(199,210,230),Decay=Color3.fromRGB(92,105,130)})
+	end
+
+	table.insert(gfx.conns,Workspace.DescendantAdded:Connect(handleObject))
+	table.insert(gfx.conns,Lighting.DescendantAdded:Connect(handleObject))
+
+	gfx.scanning=true
+	task.spawn(function()
+		scanTree(Workspace,token)
+		scanTree(Lighting,token)
+		if token==gfx.token then gfx.scanning=false end
+		if updateUI and running then updateUI() end
+	end)
+end
+
+-- Vacuum: apaga as explosões que sobraram no mapa
+local AL={}
+function AL.vacuumOnce()
+	local n=0
+	for _,d in ipairs(Workspace:GetDescendants()) do
+		if d:IsA("Explosion") then pcall(function() d:Destroy() end); n+=1 end
+	end
+	return n
+end
+
+-- Resolução
+-- O Roblox não tem API oficial pra mudar a resolução, então usamos uma FFlag (DFIntMaxFrameBufferSize) pelo executor.
+local RES={presets={10,25,50,75,90,100},ok=nil,msg="Pronto",orig=nil,readAttempted=false,modified=false}
+local RES_FLAG="DFIntMaxFrameBufferSize"
+
+local function captureResOriginal()
+	if RES.readAttempted then return RES.orig end
+	RES.readAttempted=true
+	local getter=getfflag or (syn and syn.get_fflag)
+	if not getter then return nil end
+	local ok,value=pcall(getter,RES_FLAG)
+	if ok and tonumber(value)~=nil then RES.orig=tostring(value) end
+	return RES.orig
+end
+
+local function writeRes(value)
+	local setter=setfflag or (syn and syn.set_fflag)
+	if not setter then RES.ok=false; RES.msg="setfflag indisponível"; return false end
+	local ok,result=pcall(setter,RES_FLAG,tostring(value))
+	if not ok or result==false then RES.ok=false; RES.msg="Falha ao aplicar/restaurar resolução"; return false end
+	return true
+end
+
+local function restoreRes()
+	if not RES.modified then return true end
+	if RES.orig==nil then captureResOriginal() end
+	if RES.orig==nil then
+		RES.ok=false; RES.msg="Valor original indisponível; não foi possível restaurar"
+		return false
+	end
+	if not writeRes(RES.orig) then return false end
+	RES.modified=false; RES.ok=true; RES.msg="Valor original restaurado"
+	return true
+end
+
+local function applyRes(pct)
+	pct=math.clamp(math.floor(pct+.5),10,100)
+	config.res=pct
+	if pct>=100 then
+		if RES.modified then return restoreRes() end
+		RES.ok=true; RES.msg="100% • valor original mantido"
+		return true
+	end
+	if captureResOriginal()==nil then
+		RES.ok=false; RES.msg="getfflag indisponível; resolução não alterada"
+		return false
+	end
+	local cam=Workspace.CurrentCamera
+	local base=cam and math.max(cam.ViewportSize.X,cam.ViewportSize.Y) or 1920
+	local size=math.max(256,math.floor(base*pct/100))
+	if not writeRes(size) then return false end
+	RES.modified=true; RES.ok=true; RES.msg="Aplicado "..pct.."%"
+	return true
+end
+local function finiteNumber(v)
+	return type(v)=="number" and v==v and v>-math.huge and v<math.huge
+end
+
+local SYNC_KEYS={"style","color","targetColor","size","alpha","gap","outline","dot","rainbow","anim","interactive"}
+local function syncPayload(data)
+	local payload={}
+	for _,key in ipairs(SYNC_KEYS) do
+		local value=data[key]
+		local default=DEFAULTS[key]
+		if typeof(value)==typeof(default) and (type(value)~="number" or finiteNumber(value)) then
+			payload[key]=value
+		end
+	end
+	return payload
+end
+local function syncEqual(a,b)
+	if not a or not b then return false end
+	for _,key in ipairs(SYNC_KEYS) do
+		if a[key]~=b[key] then return false end
+	end
+	return true
+end
+local remoteSave,saveStatus,saveQueued,dirty,lastSynced=nil,"local",false,false,nil
+local userConfigRevision,retryCount=0,0
+local flush,scheduleSave
+-- A configuração JSON é salva na pasta workspace do executor.
+local CFG_FILE="CrosshairHub_Config.json"
+local function saveCfgFile()
+	if type(writefile)~="function" or type(readfile)~="function" then return false end
+	local t={}
+	for k in pairs(DEFAULTS) do t[k]=config[k] end
+	t._v="3.1"
+	local encoded=HttpService:JSONEncode(t)
+	local ok,result=pcall(writefile,CFG_FILE,encoded)
+	if not ok or result==false then return false end
+	local readOk,raw=pcall(readfile,CFG_FILE)
+	return readOk and raw==encoded
+end
+local function readCfgFile()
+	if not readfile then return nil end
+	local ok,raw=pcall(readfile,CFG_FILE)
+	if not ok or type(raw)~="string" or raw=="" then return nil end
+	local ok2,d=pcall(function() return HttpService:JSONDecode(raw) end)
+	if ok2 and type(d)=="table" then return d end
+end
+local AUTO_HUB_FILE="MiraLab_AutoHub.lua"
+local AUTO_HUB_URL="https://raw.githubusercontent.com/oqdjaboeubotaqui-web/crosshair-hub-roblox/main/MiraLab_3.1.lua"
+local function queueHub()
+	if type(writefile)~="function" or type(readfile)~="function" then
+		return false,"readfile/writefile indisponíveis; AutoHub exige suporte a arquivos"
+	end
+	local loader=table.concat({
+		"local url="..string.format("%q",AUTO_HUB_URL),
+		"local ok,source=pcall(function() return game:HttpGet(url) end)",
+		"if not ok or type(source)~=\"string\" then warn(\"MiraLab AutoHub: Raw indisponível\"); return end",
+		"if not string.find(source,\"MiraLab 3.1\",1,true) then warn(\"MiraLab AutoHub: versão 3.1 não confirmada\"); return end",
+		"if type(loadstring)~=\"function\" then warn(\"MiraLab AutoHub: loadstring indisponível\"); return end",
+		"local compiled,chunk=pcall(loadstring,source)",
+		"if not compiled or type(chunk)~=\"function\" then warn(\"MiraLab AutoHub: falha ao compilar\"); return end",
+		"local ran,err=pcall(chunk); if not ran then warn(\"MiraLab AutoHub: \"..tostring(err)) end",
+	},"\n")
+	local wrote,writeResult=pcall(writefile,AUTO_HUB_FILE,loader)
+	if not wrote or writeResult==false then return false,"não foi possível criar o loader em workspace/"..AUTO_HUB_FILE end
+	local readOk,saved=pcall(readfile,AUTO_HUB_FILE)
+	if not readOk or saved~=loader then return false,"o arquivo foi gravado, mas a leitura de verificação falhou" end
+	local fetched,source=pcall(function() return game:HttpGet(AUTO_HUB_URL) end)
+	if not fetched or type(source)~="string" or not string.find(source,"MiraLab 3.1",1,true) then
+		return false,"loader salvo em workspace/"..AUTO_HUB_FILE.."; a URL Raw 3.1 ainda não está publicada ou acessível"
+	end
+	if type(loadstring)~="function" then return false,"loadstring indisponível neste executor" end
+	local compiled,chunk=pcall(loadstring,source)
+	if not compiled or type(chunk)~="function" then return false,"o Raw 3.1 foi encontrado, mas não compilou neste executor" end
+	local queue=queue_on_teleport or queueonteleport or (syn and (syn.queue_on_teleport or syn.queueonteleport))
+	if type(queue)~="function" then return false,"loader salvo e verificado, mas queue_on_teleport indisponível" end
+	local queued,queueResult=pcall(queue,loader)
+	if not queued or queueResult==false then return false,"loader salvo, mas o executor recusou a fila de teleport" end
+	return true,"loader salvo e validado; retorno automático enfileirado"
+end
+flush=function()
+	if not dirty then return end
+	dirty=false
+	local failed=false
+	if config.autoReconnect and not saveCfgFile() then failed=true end
+	local attrOk=pcall(function() player:SetAttribute(ATTRIBUTE,HttpService:JSONEncode(config)) end)
+	if not attrOk then failed=true end
+	if remoteSave then
+		local payload=syncPayload(config)
+		if not syncEqual(payload,lastSynced) then
+			local ok,result=pcall(function() return remoteSave:FireServer(payload) end)
+			if ok and result~=false then
+				lastSynced=payload
+				saveStatus="enviado (somente mira)"
+			else
+				saveStatus="falhou; nova tentativa"
+				failed=true
+			end
+		else
+			saveStatus="sem alterações da mira"
+		end
+	else
+		saveStatus="local"
+	end
+	if failed then
+		dirty=true; retryCount=math.min(retryCount+1,6)
+		if scheduleSave then scheduleSave(math.min(30,2^retryCount)) end
+	else
+		retryCount=0
+	end
+end
+
+scheduleSave=function(delaySeconds)
+	if saveQueued then return end
+	saveQueued=true
+	task.delay(delaySeconds or (config.netSaver and 5 or 1.5),function()
+		saveQueued=false
+		if not running then return end
+		flush()
+		if updateUI then updateUI() end
+	end)
+end
+persist=function()
+	userConfigRevision+=1
+	dirty=true
+	if remoteSave and not syncEqual(syncPayload(config),lastSynced) then saveStatus="pendente" end
+	scheduleSave(config.netSaver and 5 or 1.5)
+end
+
+local function adopt(data)
+	if type(data)~="table" then return end
+	if data.antilag==true and data.profile==nil then data.profile=1 end
+	-- Migra uma única vez os índices antigos após remover o tema Papel.
+	local themeVersion=tonumber(data.themeVersion) or 1
+	if themeVersion<2 and type(data.theme)=="number" then
+		local oldTheme=math.floor(data.theme)
+		if oldTheme==4 then data.theme=1 elseif oldTheme>4 then data.theme=oldTheme-1 end
+	end
+	data.themeVersion=2
+	for k,d in pairs(DEFAULTS) do
+		local v=data[k]
+		if typeof(v)==typeof(d) and (type(v)~="number" or finiteNumber(v)) then config[k]=v end
+	end
+	config.style=math.clamp(math.floor(config.style),1,#STYLES)
+	config.color=math.clamp(math.floor(config.color),1,#PALETTE)
+	config.targetColor=math.clamp(math.floor(config.targetColor),1,#PALETTE)
+	config.quality=math.clamp(math.floor(config.quality),1,10)
+	config.profile=math.clamp(math.floor(config.profile),0,PROFILE_COUNT)
+	config.tab=math.clamp(math.floor(config.tab),1,7)
+	config.size=math.clamp(config.size,.6,2)
+	config.alpha=math.clamp(config.alpha,.2,1)
+	config.gap=math.clamp(config.gap,0,8)
+	config.hubScale=math.clamp(config.hubScale,.6,1.6)
+	config.theme=math.clamp(math.floor(config.theme),1,#THEMES)
+	config.grade=math.clamp(math.floor(config.grade or 1),1,#GRADES)
+	config.res=math.clamp(math.floor(config.res),10,100)
+	config.rot=math.clamp(math.floor(config.rot/15+.5)*15,-90,90)
+	config.hubAlpha=math.clamp(config.hubAlpha,0,.6)
+	config.speedVal=math.clamp(config.speedVal,0,200)
+	config.speedMode=math.clamp(math.floor(config.speedMode),1,3)
+	config.flyVal=math.clamp(config.flyVal,0,200)
+	config.jumpVal=math.clamp(config.jumpVal,0,250)
+	config.gravVal=math.clamp(config.gravVal,0,400)
+	config.fovVal=math.clamp(config.fovVal,30,120)
+	config.edit=false
+end
+
+-- Motor de movimento e utilidades (speed, fly, noclip, shift lock, ESP...)
+MV=(function()
+	local M={on={},msg="Pronto",saved=nil,list={},idx=1,up=false,down=false}
+	local KEYS={"speed","fly","jump","grav","fov","noclip","ijump","ctp","antivoid","shiftlock","zoom","fullbright","nofog","esp","spec","antifling"}
+	for _,k in ipairs(KEYS) do M.on[k]=false end
+	local orig,ncSet,esp,espConns={},{},{},{}
+	local espPA,espPR,lastSafe
+	local afSet,afLast,afFrame={},nil,0
+	local acc=0
+	local S={}
+	local rayP=RaycastParams.new(); rayP.FilterType=Enum.RaycastFilterType.Exclude
+	local Teleport=game:GetService("TeleportService")
+
+	local function getChar()
+		local c=player.Character
+		return c,c and c:FindFirstChildOfClass("Humanoid"),c and c:FindFirstChild("HumanoidRootPart")
+	end
+	local function refresh() if updateUI then updateUI() end end
+	local function say(t) M.msg=t; refresh() end
+
+
+	-- Shift lock: o personagem olha pra onde a câmera aponta, com a câmera sobre o ombro.
+	-- Tem um botão flutuante opcional (toque liga/desliga, arrastar muda de lugar).
+	local LOCK_OFFSET=Vector3.new(1.75,.25,0)
+	local lockBtn=Instance.new("TextButton")
+	lockBtn.Name="ShiftLockButton"; lockBtn.Size=UDim2.fromOffset(56,56)
+	lockBtn.BackgroundTransparency=.1; lockBtn.TextSize=26; lockBtn.Font=Enum.Font.GothamBold
+	lockBtn.TextColor3=WHITE; lockBtn.AutoButtonColor=false; lockBtn.Text="🔓"
+	lockBtn.ZIndex=20; lockBtn.Visible=false; lockBtn.Parent=gui
+	do
+		local c=Instance.new("UICorner"); c.CornerRadius=UDim.new(1,0); c.Parent=lockBtn
+		local st=Instance.new("UIStroke"); st.Color=WHITE; st.Transparency=.6; st.Thickness=1.5; st.Parent=lockBtn
+	end
+	local function screenSize()
+		local v=gui.AbsoluteSize
+		if v.X<=0 then
+			local cam=Workspace.CurrentCamera
+			v=cam and cam.ViewportSize or Vector2.new(800,400)
+		end
+		return v
+	end
+	local function lockClamp(x,y)
+		local v=screenSize()
+		return math.clamp(x,4,math.max(4,v.X-60)),math.clamp(y,4,math.max(4,v.Y-60))
+	end
+	do
+		local v=screenSize()
+		local x,y=lockClamp(v.X-84,v.Y*.55)
+		lockBtn.Position=UDim2.fromOffset(x,y)
+	end
+	function M.lockVisual()
+		local on=M.on.shiftlock==true
+		lockBtn.Visible=config.lockBtn==true
+		lockBtn.Text=on and "🔒" or "🔓"
+		lockBtn.BackgroundColor3=on and BLUE or DARK
+	end
+	local function applyShift(on)
+		local _,h=getChar()
+		if on then
+			if h and (not orig.shift or orig.shift.humanoid~=h) then
+				orig.shift={humanoid=h,autoRotate=h.AutoRotate,cameraOffset=h.CameraOffset}
+			end
+			if h then h.AutoRotate=false; h.CameraOffset=LOCK_OFFSET end
+			if UserInputService.MouseEnabled then
+				if orig.mouseBehavior==nil then orig.mouseBehavior=UserInputService.MouseBehavior end
+				if orig.mouseIconEnabled==nil then orig.mouseIconEnabled=UserInputService.MouseIconEnabled end
+				UserInputService.MouseBehavior=Enum.MouseBehavior.LockCenter
+				UserInputService.MouseIconEnabled=false
+			end
+		else
+			if h and orig.shift and orig.shift.humanoid==h then
+				h.AutoRotate=orig.shift.autoRotate
+				h.CameraOffset=orig.shift.cameraOffset
+			end
+			orig.shift=nil
+			if UserInputService.MouseEnabled then
+				if orig.mouseBehavior~=nil then UserInputService.MouseBehavior=orig.mouseBehavior end
+				if orig.mouseIconEnabled~=nil then UserInputService.MouseIconEnabled=orig.mouseIconEnabled end
+			end
+			orig.mouseBehavior=nil; orig.mouseIconEnabled=nil
+		end
+	end
+	function S.shiftlock(on)
+		M.on.shiftlock=on
+		applyShift(on)
+		M.lockVisual()
+	end
+	connect(RunService.RenderStepped,function()
+		if not M.on.shiftlock then return end
+		local cam=Workspace.CurrentCamera
+		local _,h,r=getChar()
+		if not (cam and h and r) or h.Health<=0 then return end
+		if h.AutoRotate then h.AutoRotate=false end
+		if h.CameraOffset~=LOCK_OFFSET then h.CameraOffset=LOCK_OFFSET end
+		if UserInputService.MouseEnabled and UserInputService.MouseBehavior~=Enum.MouseBehavior.LockCenter then
+			UserInputService.MouseBehavior=Enum.MouseBehavior.LockCenter
+		end
+		if h.SeatPart then return end -- sentado: não gira o personagem
+		local look=cam.CFrame.LookVector
+		local flat=Vector3.new(look.X,0,look.Z)
+		if flat.Magnitude>.01 then r.CFrame=CFrame.lookAt(r.Position,r.Position+flat) end
+	end)
+	-- toque no botão liga/desliga; arrastando ele só muda de lugar
+	local lockDrag
+	connect(lockBtn.InputBegan,function(input)
+		if input.UserInputType==Enum.UserInputType.Touch or input.UserInputType==Enum.UserInputType.MouseButton1 then
+			lockDrag={input=input,mouse=input.UserInputType==Enum.UserInputType.MouseButton1,
+				start=Vector2.new(input.Position.X,input.Position.Y),
+				pos=Vector2.new(lockBtn.AbsolutePosition.X,lockBtn.AbsolutePosition.Y),moved=false}
+		end
+	end)
+	connect(UserInputService.InputChanged,function(input)
+		local d=lockDrag
+		if not d then return end
+		if input==d.input or (d.mouse and input.UserInputType==Enum.UserInputType.MouseMovement) then
+			local delta=Vector2.new(input.Position.X,input.Position.Y)-d.start
+			if d.moved or delta.Magnitude>8 then
+				d.moved=true
+				local x,y=lockClamp(d.pos.X+delta.X,d.pos.Y+delta.Y)
+				lockBtn.Position=UDim2.fromOffset(x,y)
+			end
+		end
+	end)
+	connect(UserInputService.InputEnded,function(input)
+		local d=lockDrag
+		if not d then return end
+		if input==d.input or (d.mouse and input.UserInputType==Enum.UserInputType.MouseButton1) then
+			lockDrag=nil
+			if not d.moved then M.toggle("shiftlock") end
+		end
+	end)
+
+	-- Liga e desliga cada função
+	function S.speed(on) M.on.speed=on end
+		function S.fly(on)
+			M.on.fly=on
+			if not on then
+				local _,_,r=getChar()
+				if orig.flyHumanoid and orig.flyHumanoid.Parent and orig.flyPlatformStand~=nil then
+					pcall(function() if orig.flyHumanoid.PlatformStand==true then orig.flyHumanoid.PlatformStand=orig.flyPlatformStand end end)
+				end
+				orig.flyHumanoid=nil; orig.flyPlatformStand=nil
+				if r then r.AssemblyLinearVelocity=Vector3.zero end
+			end
+		end
+	function S.jump(on)
+		M.on.jump=on
+		local _,h=getChar()
+		if on then
+			if h and orig.jp==nil then orig.jp=h.JumpPower; orig.ujp=h.UseJumpPower end
+		else
+			if h and orig.jp~=nil then h.UseJumpPower=orig.ujp; h.JumpPower=orig.jp end
+			orig.jp=nil; orig.ujp=nil
+		end
+	end
+	function S.grav(on)
+		M.on.grav=on
+		if on then
+			if orig.grav==nil then orig.grav=Workspace.Gravity end
+		elseif orig.grav~=nil then
+			Workspace.Gravity=orig.grav; orig.grav=nil
+		end
+	end
+	function S.fov(on)
+		M.on.fov=on
+		local cam=Workspace.CurrentCamera
+		if on then
+			if cam and orig.fov==nil then orig.fov=cam.FieldOfView end
+		elseif cam and orig.fov~=nil then
+			cam.FieldOfView=orig.fov; orig.fov=nil
+		end
+	end
+		local function restoreCollision(set)
+			for part,state in pairs(set) do
+				if part.Parent then pcall(function() if part.CanCollide==state.applied then part.CanCollide=state.original end end) end
+			end
+			table.clear(set)
+		end
+		function S.noclip(on)
+			M.on.noclip=on
+			if not on then restoreCollision(ncSet) end
+		end
+	
+		function S.antifling(on)
+			M.on.antifling=on; afLast=nil
+			if not on then restoreCollision(afSet) end
+		end
+	function S.ijump(on) M.on.ijump=on end
+	function S.ctp(on) M.on.ctp=on end
+	function S.antivoid(on) M.on.antivoid=on; lastSafe=nil end
+	function S.zoom(on)
+		M.on.zoom=on
+		if on then
+			if orig.zmax==nil then orig.zmax=player.CameraMaxZoomDistance; orig.zmin=player.CameraMinZoomDistance end
+			player.CameraMaxZoomDistance=5000; player.CameraMinZoomDistance=.5
+		elseif orig.zmax~=nil then
+			player.CameraMaxZoomDistance=orig.zmax; player.CameraMinZoomDistance=orig.zmin
+			orig.zmax=nil; orig.zmin=nil
+		end
+	end
+	local FB={"Brightness","ClockTime","GlobalShadows","Ambient","OutdoorAmbient"}
+		function S.fullbright(on)
+			M.on.fullbright=on
+			if on then
+				orig.fb=orig.fb or {}
+				orig.fbApplied={Brightness=2,ClockTime=14,Ambient=Color3.fromRGB(190,190,190),OutdoorAmbient=Color3.fromRGB(190,190,190)}
+				for k in pairs(orig.fbApplied) do if orig.fb[k]==nil then orig.fb[k]=Lighting[k] end end
+				if not gfx.active then
+					if orig.fb.GlobalShadows==nil then orig.fb.GlobalShadows=Lighting.GlobalShadows end
+					orig.fbApplied.GlobalShadows=false
+				end
+				for k,v in pairs(orig.fbApplied) do pcall(function() Lighting[k]=v end) end
+			elseif orig.fb then
+				for k,v in pairs(orig.fb) do
+					local applied=orig.fbApplied and orig.fbApplied[k]
+					if applied~=nil then pcall(function() if Lighting[k]==applied then Lighting[k]=v end end) end
+				end
+				orig.fb=nil; orig.fbApplied=nil
+			end
+		end
+		function S.nofog(on)
+			M.on.nofog=on
+			if on then
+				if not orig.fog then
+					orig.fog={e=Lighting.FogEnd,st=Lighting.FogStart,atm={},applied={e=1e6,st=0}}
+					for _,a in ipairs(Lighting:GetChildren()) do
+						if a:IsA("Atmosphere") then orig.fog.atm[a]={original={a.Density,a.Haze},applied={0,0}} end
+					end
+				end
+				Lighting.FogEnd=orig.fog.applied.e; Lighting.FogStart=orig.fog.applied.st
+				for a in pairs(orig.fog.atm) do if a.Parent then a.Density=0; a.Haze=0 end end
+			elseif orig.fog then
+				local f=orig.fog
+				pcall(function() if Lighting.FogEnd==f.applied.e then Lighting.FogEnd=f.e end end)
+				pcall(function() if Lighting.FogStart==f.applied.st then Lighting.FogStart=f.st end end)
+				for a,v in pairs(f.atm) do if a.Parent then
+					pcall(function() if a.Density==v.applied[1] then a.Density=v.original[1] end end)
+					pcall(function() if a.Haze==v.applied[2] then a.Haze=v.original[2] end end)
+				end end
+				orig.fog=nil
+				if gfx.active and config.profile~=0 and applyProfile then applyProfile() end
+			end
+		end
+			-- ESP limitado ao jogador atualmente selecionado na lista da aba PLAYER.
+		local espTarget,espToken=nil,0
+		local function espRem(p)
+			local e=esp[p]
+			if e then
+				pcall(function() e.hl:Destroy() end); pcall(function() e.bb:Destroy() end)
+				esp[p]=nil
+			end
+		end
+		local function clearSelectedESP()
+			espToken+=1
+			for p,c in pairs(espConns) do c:Disconnect(); espConns[p]=nil end
+			for p in pairs(esp) do espRem(p) end
+			espTarget=nil
+		end
+		local function espBuild(p,char,token)
+			if p==player or not char or not M.on.esp or token~=espToken or p~=M.list[M.idx] then return end
+			espRem(p)
+			local head=char:FindFirstChild("Head") or char:WaitForChild("Head",3)
+			if not head or not M.on.esp or token~=espToken or p~=M.list[M.idx] or p.Character~=char then return end
+			local col=p.Team and p.TeamColor.Color or Color3.fromRGB(255,70,70)
+			local hl=Instance.new("Highlight")
+			hl.FillColor=col; hl.OutlineColor=WHITE; hl.FillTransparency=.7
+			hl.DepthMode=Enum.HighlightDepthMode.AlwaysOnTop; hl.Parent=char
+			local bb=Instance.new("BillboardGui")
+			bb.Adornee=head; bb.AlwaysOnTop=true; bb.Size=UDim2.fromOffset(140,18)
+			bb.StudsOffset=Vector3.new(0,2.4,0); bb.Parent=head
+			local tl=Instance.new("TextLabel")
+			tl.Size=UDim2.fromScale(1,1); tl.BackgroundTransparency=1; tl.Font=Enum.Font.GothamBold
+			tl.TextSize=12; tl.TextColor3=col; tl.TextStrokeTransparency=0; tl.Text=p.DisplayName; tl.Parent=bb
+			esp[p]={hl=hl,bb=bb,label=tl,head=head}
+		end
+		local function selectESPTarget()
+			if not M.on.esp then clearSelectedESP(); return end
+			local p=M.list[M.idx]
+			if p==espTarget and p then return end
+			clearSelectedESP()
+			if not p or p==player then return end
+			espTarget=p
+			local token=espToken
+			espConns[p]=p.CharacterAdded:Connect(function(char) task.spawn(espBuild,p,char,token) end)
+			if p.Character then task.spawn(espBuild,p,p.Character,token) end
+		end
+		function S.esp(on)
+			M.on.esp=on
+			clearSelectedESP()
+			if on then selectESPTarget() end
+		end
+
+		-- Jogadores e posições salvas
+		function M.refreshPlayers()
+			local cur=M.list[M.idx]
+			local oldIndex=M.idx
+			table.clear(M.list)
+			for _,p in ipairs(Players:GetPlayers()) do if p~=player then M.list[#M.list+1]=p end end
+			table.sort(M.list,function(a,b) return a.Name:lower()<b.Name:lower() end)
+			local kept=cur and table.find(M.list,cur)
+			M.idx=math.clamp(kept or oldIndex,1,math.max(#M.list,1))
+			if M.on.esp then selectESPTarget() end
+		end
+	function M.playerLabel()
+		local p=M.list[M.idx]
+		if not p then return "nenhum jogador" end
+		return string.format("%d/%d %s",M.idx,#M.list,p.DisplayName)
+	end
+		local specConn,specTarget=nil,nil
+		local function clearSpecConn()
+			if specConn then specConn:Disconnect(); specConn=nil end
+			specTarget=nil
+		end
+		function S.spec(on)
+			local cam=Workspace.CurrentCamera
+			if not cam then return end
+			if on then
+				local p=M.list[M.idx]
+				if not p then M.on.spec=false; say("Nenhum jogador selecionado"); return end
+				clearSpecConn()
+				M.on.spec=true; specTarget=p
+				local function follow(char)
+					task.spawn(function()
+						local h=char and (char:FindFirstChildOfClass("Humanoid") or char:WaitForChild("Humanoid",10))
+						if M.on.spec and M.list[M.idx]==p and p.Character==char and h and Workspace.CurrentCamera then
+							Workspace.CurrentCamera.CameraSubject=h
+						end
+					end)
+				end
+				specConn=p.CharacterAdded:Connect(follow)
+				if p.Character then follow(p.Character) else say("Aguardando personagem do jogador") end
+			else
+				M.on.spec=false
+				clearSpecConn()
+				local _,h=getChar()
+				if h then cam.CameraSubject=h end
+			end
+		end
+		function M.step(d)
+			if #M.list==0 then return end
+			M.idx=(M.idx-1+d)%#M.list+1
+			if M.on.spec then S.spec(true) end
+			if M.on.esp then selectESPTarget() end
+			refresh()
+		end
+	function M.gotoPlayer()
+		local p=M.list[M.idx]
+		local tr=p and p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+		local _,_,r=getChar()
+		if tr and r then r.CFrame=tr.CFrame*CFrame.new(0,0,3); say("Teleportado até "..p.DisplayName)
+		else say("Não foi possível teleportar") end
+	end
+	function M.savePos()
+		local _,_,r=getChar()
+		if r then M.saved=r.CFrame; say("Posição salva") end
+	end
+	function M.gotoPos()
+		local _,_,r=getChar()
+		if r and M.saved then r.CFrame=M.saved; say("Voltou à posição salva")
+		else say("Nenhuma posição salva") end
+	end
+	function M.rejoin()
+		say("Reentrando no servidor...")
+		pcall(function() Teleport:Teleport(game.PlaceId,player) end)
+	end
+
+	function M.set(k,on) local f=S[k]; if f then f(on) end; refresh() end
+	function M.toggle(k) M.set(k,not M.on[k]) end
+	function M.resetAll()
+		for _,k in ipairs(KEYS) do if M.on[k] then S[k](false) end end
+		say("Tudo desligado")
+	end
+	function M.cleanup()
+		pcall(M.resetAll)
+		
+		pcall(function() lockBtn:Destroy() end)
+	end
+
+	-- Coisas que rodam a cada frame
+	local function flatDir(v)
+		local f=Vector3.new(v.X,0,v.Z)
+		return f.Magnitude>.01 and f.Unit or Vector3.zero
+	end
+	local function keyMove(cf)
+		local v=Vector3.zero
+		if UserInputService:IsKeyDown(Enum.KeyCode.W) then v+=cf.LookVector end
+		if UserInputService:IsKeyDown(Enum.KeyCode.S) then v-=cf.LookVector end
+		if UserInputService:IsKeyDown(Enum.KeyCode.D) then v+=cf.RightVector end
+		if UserInputService:IsKeyDown(Enum.KeyCode.A) then v-=cf.RightVector end
+		return v
+	end
+
+	connect(RunService.Heartbeat,function(dt)
+		local c,h,r=getChar()
+		if not (h and r) then return end
+		local cam=Workspace.CurrentCamera
+		if M.on.grav and Workspace.Gravity~=config.gravVal then Workspace.Gravity=config.gravVal end
+		if M.on.jump then
+			if orig.jp==nil then orig.jp=h.JumpPower; orig.ujp=h.UseJumpPower end
+			if not h.UseJumpPower or h.JumpPower~=config.jumpVal then h.UseJumpPower=true; h.JumpPower=config.jumpVal end
+		end
+			if M.on.fly and cam then
+				if orig.flyHumanoid~=h then orig.flyHumanoid=h; orig.flyPlatformStand=h.PlatformStand end
+				h.PlatformStand=true
+			local md=h.MoveDirection
+			local look=cam.CFrame.LookVector
+			local flat=flatDir(look)
+			local dir=Vector3.zero
+			if md.Magnitude>.01 then
+				local fwd=flat.Magnitude>0 and md:Dot(flat) or 0
+				dir=md+Vector3.new(0,look.Y*fwd,0)
+			end
+			if dir.Magnitude>1 then dir=dir.Unit end
+			local pos=r.Position+dir*config.flyVal*dt
+			if flat.Magnitude>0 then r.CFrame=CFrame.lookAt(pos,pos+flat)
+			else r.CFrame=CFrame.new(pos)*(r.CFrame-r.CFrame.Position) end
+			r.AssemblyLinearVelocity=Vector3.zero; r.AssemblyAngularVelocity=Vector3.zero
+		elseif M.on.speed then
+			local dir=Vector3.zero
+			local m=config.speedMode
+			if m==1 then dir=h.MoveDirection
+			elseif cam then
+				dir=flatDir(m==2 and keyMove(cam.CFrame) or cam.CFrame.LookVector)
+			end
+			if dir.Magnitude>.01 then r.CFrame=r.CFrame+dir*config.speedVal*dt end
+		end
+
+		if M.on.antifling and not M.on.fly then
+			-- corta giro absurdo e empurrão repentino na horizontal (fling)
+			local v=r.AssemblyLinearVelocity
+			if r.AssemblyAngularVelocity.Magnitude>40 then r.AssemblyAngularVelocity=Vector3.zero end
+			if afLast then
+				local dh=Vector3.new(v.X-afLast.X,0,v.Z-afLast.Z)
+				if dh.Magnitude>100 or v.Magnitude>600 then
+					r.AssemblyLinearVelocity=Vector3.new(afLast.X,math.clamp(v.Y,-200,200),afLast.Z)
+					v=r.AssemblyLinearVelocity
+				end
+			end
+			afLast=v
+		else
+			afLast=nil
+		end
+		if M.on.antivoid then
+			local limit=Workspace.FallenPartsDestroyHeight
+			if h.FloorMaterial~=Enum.Material.Air and r.Position.Y>limit+150 then
+				lastSafe=r.CFrame
+			elseif lastSafe and r.Position.Y<limit+100 then
+				r.CFrame=lastSafe+Vector3.new(0,5,0); r.AssemblyLinearVelocity=Vector3.zero
+				say("Anti-void: voltou ao último chão")
+			end
+		end
+		acc+=dt
+		if acc>=.5 then
+			acc=0
+			if M.on.esp then
+				for p,e in pairs(esp) do
+					if e.head and e.head.Parent then
+						e.label.Text=string.format("%s [%dm]",p.DisplayName,math.floor((e.head.Position-r.Position).Magnitude))
+					end
+				end
+			end
+		end
+	end)
+
+	connect(RunService.RenderStepped,function()
+		if M.on.fov then
+			local cam=Workspace.CurrentCamera
+			if cam then cam.FieldOfView=config.fovVal end
+		end
+	end)
+
+	connect(RunService.Stepped,function()
+		if not M.on.noclip then return end
+		local c=player.Character
+		if not c then return end
+		for _,p in ipairs(c:GetDescendants()) do
+				if p:IsA("BasePart") and p.CanCollide then
+					if not ncSet[p] then ncSet[p]={original=p.CanCollide,applied=false} end
+					p.CanCollide=false
+				end
+		end
+	end)
+
+	connect(RunService.Stepped,function()
+		if not M.on.antifling then return end
+		afFrame+=1
+		if afFrame%2~=0 then return end
+		if afFrame%600==0 then
+			for d in pairs(afSet) do if not d.Parent then afSet[d]=nil end end
+		end
+		for _,p in ipairs(Players:GetPlayers()) do
+			if p~=player and p.Character then
+				for _,d in ipairs(p.Character:GetDescendants()) do
+						if d:IsA("BasePart") and d.CanCollide then
+							if not afSet[d] then afSet[d]={original=d.CanCollide,applied=false} end
+							d.CanCollide=false
+						end
+				end
+			end
+		end
+	end)
+
+	connect(UserInputService.JumpRequest,function()
+		if M.on.ijump then
+			local _,h=getChar()
+			if h then h:ChangeState(Enum.HumanoidStateType.Jumping) end
+		end
+	end)
+
+	local function tpRay(ray)
+		local c,_,r=getChar()
+		if not r then return end
+		rayP.FilterDescendantsInstances={c}
+		local hit=Workspace:Raycast(ray.Origin,ray.Direction*3000,rayP)
+		if hit then r.CFrame=CFrame.new(hit.Position+Vector3.new(0,4,0)) end
+	end
+	connect(UserInputService.TouchTapInWorld,function(pos,processed)
+		local cam=Workspace.CurrentCamera
+		if M.on.ctp and not processed and cam then tpRay(cam:ScreenPointToRay(pos.X,pos.Y)) end
+	end)
+	connect(UserInputService.InputBegan,function(i,processed)
+		if M.on.ctp and not processed and i.UserInputType==Enum.UserInputType.MouseButton1
+			and UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) then
+			local cam=Workspace.CurrentCamera
+			local m=UserInputService:GetMouseLocation()
+			if cam then tpRay(cam:ViewportPointToRay(m.X,m.Y)) end
+		end
+	end)
+
+	connect(player.CharacterAdded,function(c)
+		orig.anch=nil; orig.jp=nil; orig.ujp=nil; lastSafe=nil
+		task.spawn(function()
+			local h=c:WaitForChild("Humanoid",10)
+			local r=c:WaitForChild("HumanoidRootPart",10)
+			if not h or not r then return end
+			task.wait(.2)
+			if M.on.shiftlock then applyShift(true) end
+			if M.on.spec then M.on.spec=false; refresh() end
+		end)
+	end)
+
+	connect(Players.PlayerAdded,function() M.refreshPlayers(); refresh() end)
+	connect(Players.PlayerRemoving,function(p)
+		if M.on.spec and M.list[M.idx]==p then S.spec(false) end
+		task.defer(function() M.refreshPlayers(); refresh() end)
+	end)
+	M.refreshPlayers()
+	return M
+end)()
+
+-- Motor da aba SERVER e das ferramentas (rede, limpeza, scanner...)
+local SV=(function()
+	local H={on={auto=false,arejoin=false,autohub=false},msg="Pronto",ramMsg="",scanMsg="",busy=false,junkActive=false}
+		local junkState={active=false,token=0,snapshot=setmetatable({},{__mode="k"})}
+	local TeleportService=game:GetService("TeleportService")
+		local startClock=os.clock()
+	local arConn
+	local autoToken=0
+	
+
+	local function refresh() if updateUI then updateUI() end end
+	local function say(t) H.msg=t; refresh() end
+	local function clip(t)
+		local f=setclipboard or toclipboard or (syn and syn.write_clipboard)
+		if not f then return false end
+		return (pcall(f,t))
+	end
+	local function ramMB()
+		local ok,v=pcall(function() return Stats:GetTotalMemoryUsageMb() end)
+		return ok and v or 0
+	end
+	local function st(k)
+		local ok,v=pcall(function() return Stats[k] end)
+		return (ok and tonumber(v)) or 0
+	end
+	local function fmtTime(sec)
+		sec=math.max(0,math.floor(sec))
+		return string.format("%02d:%02d:%02d",sec//3600,(sec%3600)//60,sec%60)
+	end
+	local function myRoot()
+		local c=player.Character
+		return c and c:FindFirstChild("HumanoidRootPart")
+	end
+
+	-- Informações do servidor
+	function H.info()
+		local ping=0
+		pcall(function() ping=player:GetNetworkPing()*1000 end)
+		local stype="Público"
+		if game.PrivateServerId~="" then stype=(game.PrivateServerOwnerId==0) and "Reservado" or "Privado" end
+		return string.format(
+			"Jogadores: %d/%d   •   Ping: %d ms\nUptime do server: %s   •   Sessão: %s\nRede: ↓ %.1f  ↑ %.1f KB/s   •   RAM: %d MB\nInstâncias: %d   •   Partes: %d\nJogo: %s (%s) v%s\nTipo: %s   •   Streaming: %s\nJobId: %s",
+			#Players:GetPlayers(),Players.MaxPlayers,math.floor(ping+.5),
+			fmtTime(Workspace.DistributedGameTime),fmtTime(os.clock()-startClock),
+			st("DataReceiveKbps"),st("DataSendKbps"),math.floor(ramMB()),
+			math.floor(st("InstanceCount")),math.floor(st("PrimitivesCount")),
+			game.Name,tostring(game.PlaceId),tostring(game.PlaceVersion),
+			stype,Workspace.StreamingEnabled and "ON" or "OFF",
+			game.JobId~="" and game.JobId or "(studio)")
+		end
+		function H.copyJob() say(clip(game.JobId) and "✓ JobId copiado" or "✗ setclipboard indisponível") end
+		function H.copyGame() say(clip(tostring(game.Name)) and "✓ Nome do jogo copiado: "..tostring(game.Name) or "✗ setclipboard indisponível") end
+		function H.copyPlace() say(clip(tostring(game.PlaceId)) and "✓ Place ID copiado" or "✗ setclipboard indisponível") end
+		function H.copyReport() say(clip(H.info()) and "✓ Diagnóstico do servidor copiado" or "✗ setclipboard indisponível") end
+		function H.copyJoin()
+		local t=string.format('game:GetService("TeleportService"):TeleportToPlaceInstance(%s,"%s",game.Players.LocalPlayer)',tostring(game.PlaceId),game.JobId)
+		say(clip(t) and "✓ Script de join copiado" or "✗ setclipboard indisponível")
+	end
+	-- Server hop
+	local function httpGet(url)
+		local req=(syn and syn.request) or request or http_request
+		if req then
+			local ok,r=pcall(req,{Url=url,Method="GET"})
+			if ok and type(r)=="table" and r.Body then return r.Body end
+		end
+		local ok,body=pcall(function() return game:HttpGet(url) end)
+		if ok then return body end
+	end
+	function H.hop(order,random)
+		if H.busy then return end
+		H.busy=true; say("Buscando servidores...")
+		task.spawn(function()
+			local url=string.format("https://games.roblox.com/v1/games/%s/servers/Public?sortOrder=%s&limit=100",tostring(game.PlaceId),order)
+			local body=httpGet(url)
+			local ok,d=false,nil
+			if body then ok,d=pcall(function() return HttpService:JSONDecode(body) end) end
+			H.busy=false
+			if not ok or type(d)~="table" or type(d.data)~="table" then say("✗ Falha ao listar servidores (HTTP/limite)"); return end
+				local c={}
+				for _,sv in ipairs(d.data) do
+					if sv.id~=game.JobId and type(sv.playing)=="number" and type(sv.maxPlayers)=="number" and sv.playing<sv.maxPlayers then c[#c+1]=sv end
+			end
+			if #c==0 then say("✗ Nenhum servidor disponível"); return end
+			local pick
+			if random then
+				pick=c[math.random(#c)]
+			else
+				table.sort(c,function(a,b)
+					if a.playing==b.playing then return a.maxPlayers>b.maxPlayers end
+					return a.playing<b.playing
+				end)
+				pick=c[1]
+			end
+			say(string.format("Indo para servidor %d/%d...",pick.playing,pick.maxPlayers))
+			pcall(function() TeleportService:TeleportToPlaceInstance(game.PlaceId,pick.id,player) end)
+		end)
+	end
+	function H.rejoinSame()
+		say("Reentrando no mesmo servidor...")
+		pcall(function() TeleportService:TeleportToPlaceInstance(game.PlaceId,game.JobId,player) end)
+	end
+
+	-- Limpeza de RAM e lixo
+	function H.cleanRam()
+		if H.busy then return end
+		H.busy=true
+		local before=ramMB()
+		H.ramMsg="Limpando RAM..."; refresh()
+		task.spawn(function()
+			pcall(collectgarbage,"collect"); pcall(collectgarbage)
+			task.wait(1.2)
+			local after=ramMB()
+			local lua=0
+			pcall(function() lua=collectgarbage("count")/1024 end)
+			H.ramMsg=string.format("RAM %d → %d MB (%+d) • Lua %.1f MB",math.floor(before),math.floor(after),math.floor(after-before),lua)
+			H.busy=false; refresh()
+		end)
+	end
+	local CLEANABLE_EFFECTS={ParticleEmitter=true,Trail=true,Beam=true,Smoke=true,Fire=true,Sparkles=true}
+	local function restoreJunk()
+		junkState.token+=1
+		local restored=0
+		for obj,rec in pairs(junkState.snapshot) do
+			if obj.Parent then
+				pcall(function()
+					if obj[rec.prop]==rec.applied then
+						obj[rec.prop]=rec.original
+						restored+=1
+					end
+				end)
+			end
+		end
+		table.clear(junkState.snapshot)
+		junkState.active=false; H.junkActive=false; H.busy=false
+		H.ramMsg=string.format("Efeitos restaurados: %d • nenhum objeto destruído",restored)
+		refresh()
+	end
+	function H.cleanJunk()
+		if H.busy then return end
+		if junkState.active then restoreJunk(); return end
+		H.busy=true; H.ramMsg="Desativando efeitos reversivelmente..."; refresh()
+		junkState.snapshot=setmetatable({},{__mode="k"})
+		local snapshot=junkState.snapshot
+		junkState.token+=1
+		local token=junkState.token
+		junkState.active=true; H.junkActive=true
+		task.spawn(function()
+			local n,i=0,0
+			local ok=pcall(function()
+				for _,d in ipairs(Workspace:GetDescendants()) do
+					if token~=junkState.token or not running then break end
+					i+=1
+					if CLEANABLE_EFFECTS[d.ClassName] and d.Enabled then
+						snapshot[d]={prop="Enabled",original=true,applied=false}
+						local wrote=pcall(function() d.Enabled=false end)
+						local readOk,after=pcall(function() return d.Enabled end)
+						if wrote and readOk and after==false then
+							n+=1
+						else
+							snapshot[d]=nil
+						end
+					end
+					if i%800==0 then task.wait() end
+				end
+			end)
+			H.busy=false
+			if not ok then
+				restoreJunk()
+				H.ramMsg="Falha ao limpar; alterações revertidas quando possível"
+				refresh()
+				return
+			end
+			if token~=junkState.token then return end
+			if not running then restoreJunk(); return end
+			if n==0 then
+				table.clear(snapshot); junkState.active=false; H.junkActive=false
+				H.ramMsg="Nenhum efeito ativo elegível encontrado"
+			else
+				H.ramMsg=string.format("Efeitos desativados temporariamente: %d • toque para restaurar",n)
+			end
+			refresh()
+		end)
+	end
+	local function setAuto(on)
+		H.on.auto=on; autoToken+=1
+		local tok=autoToken
+		if on then
+			task.spawn(function()
+				while running and H.on.auto and tok==autoToken do
+					task.wait(60)
+					if running and H.on.auto and tok==autoToken then pcall(collectgarbage,"collect") end
+				end
+			end)
+		end
+	end
+
+	-- Scanner do jogo
+	function H.scan()
+		if H.busy then return end
+		H.busy=true; H.scanMsg="Escaneando..."; refresh()
+		task.spawn(function()
+			local counts,total,parts={},0,0
+			for i,d in ipairs(game:GetDescendants()) do
+				total+=1
+				local cn=d.ClassName
+				counts[cn]=(counts[cn] or 0)+1
+				if d:IsA("BasePart") then parts+=1 end
+				if i%1500==0 then task.wait() end
+			end
+			local top={}
+			for k,v in pairs(counts) do top[#top+1]={k,v} end
+			table.sort(top,function(a,b) return a[2]>b[2] end)
+			local tt={}
+			for i=1,math.min(5,#top) do tt[#tt+1]=top[i][1].." "..top[i][2] end
+			local function c(k) return counts[k] or 0 end
+			H.scanMsg=string.format("Total: %d • Partes: %d\nRemoteEvents: %d • RemoteFunctions: %d\nScripts: %d • Locais: %d • Módulos: %d\nTop: %s",
+				total,parts,c("RemoteEvent"),c("RemoteFunction"),c("Script"),c("LocalScript"),c("ModuleScript"),table.concat(tt,", "))
+			H.busy=false; refresh()
+		end)
+	end
+
+	-- Eventos de rede e reconexão
+		local function setArejoin(on)
+			H.on.arejoin=on
+			if arConn then arConn:Disconnect(); arConn=nil end
+			if on then
+				arConn=GuiService.ErrorMessageChanged:Connect(function(msg)
+					local lower=type(msg)=="string" and string.lower(msg) or ""
+					local looksDisconnected=lower:find("disconnect",1,true) or lower:find("connection",1,true)
+						or lower:find("error code 277",1,true) or lower:find("error code 279",1,true)
+					if not looksDisconnected then return end
+					task.delay(2,function()
+						if not running or not H.on.arejoin or not player.Parent then return end
+						local current=""
+						pcall(function() current=GuiService.ErrorMessage end)
+						if current==msg then
+							say("Desconexão confirmada: tentando reentrar...")
+							pcall(function() TeleportService:Teleport(game.PlaceId,player) end)
+						end
+					end)
+				end)
+			end
+		end
+
+	-- Jogador e coordenadas
+	function H.inspect()
+		local p=MV.list[MV.idx]
+		if not p then return "Nenhum jogador selecionado." end
+		local c=p.Character
+		local h=c and c:FindFirstChildOfClass("Humanoid")
+		local r=c and c:FindFirstChild("HumanoidRootPart")
+		local mr=myRoot()
+		local dist=(r and mr) and (math.floor((r.Position-mr.Position).Magnitude).." studs") or "—"
+		local tool=c and c:FindFirstChildOfClass("Tool")
+		return string.format("%s (@%s)\nID: %s • Conta: %d dias\nTime: %s • Vida: %s\nDistância: %s • Item: %s",
+			p.DisplayName,p.Name,tostring(p.UserId),p.AccountAge,p.Team and p.Team.Name or "—",
+			h and (math.floor(h.Health).."/"..math.floor(h.MaxHealth)) or "—",dist,tool and tool.Name or "—")
+	end
+		function H.tpXYZ(text)
+			local n={}
+			for token in (tostring(text)..","):gmatch("(.-),") do
+				token=token:match("^%s*(.-)%s*$")
+				local value=tonumber(token)
+				if token=="" or not finiteNumber(value) then n={}; break end
+				n[#n+1]=value
+			end
+			local r=myRoot()
+			if #n~=3 or not r then say("✗ Use três números: x, y, z"); return end
+			r.CFrame=CFrame.new(n[1],n[2],n[3])
+			say(string.format("✓ Teleportado para %.2f, %.2f, %.2f",n[1],n[2],n[3]))
+		end
+	function H.copyPos()
+		local r=myRoot()
+		if not r then say("✗ Sem personagem"); return end
+		local p=r.Position
+		say(clip(string.format("%.1f, %.1f, %.1f",p.X,p.Y,p.Z)) and "✓ Posição copiada" or "✗ setclipboard indisponível")
+	end
+
+	-- Funções gerais
+local function setAutoHub(on)
+			if on then
+				if type(writefile)~="function" or type(readfile)~="function" then
+					H.on.autohub=false; config.autoReconnect=false
+					say("✗ AutoHub exige readfile/writefile")
+					return
+				end
+				config.autoReconnect=true
+				if not saveCfgFile() then
+					config.autoReconnect=false
+					say("✗ Falha ao salvar/verificar a configuração do AutoHub")
+					return
+				end
+				local ok,msg=queueHub()
+				if not ok then
+					H.on.autohub=false; config.autoReconnect=false
+					saveCfgFile()
+					say("✗ "..msg)
+					return
+				end
+				H.on.autohub=true
+				say("✓ "..msg)
+else
+H.on.autohub=false; config.autoReconnect=false
+			saveCfgFile()
+			say("Auto-hub desligado")
+		end
+		if persist then persist() end
+	end
+	local T={auto=setAuto,arejoin=setArejoin,autohub=setAutoHub}
+	function H.toggle(k) local f=T[k]; if f then f(not H.on[k]) end; refresh() end
+	function H.setAutoHub(on) setAutoHub(on==true) end
+	function H.resetAll()
+		for k,v in pairs(H.on) do if v and k~="autohub" then T[k](false) end end
+		setAutoHub(false)
+		if junkState.active then restoreJunk() end
+	end
+	function H.cleanup() pcall(H.resetAll) end
+	return H
+end)()
+
+-- Interface
+-- Toda a interface fica dentro do buildUI() porque o Luau limita cada função a 200 variáveis locais.
+local hubScale,settings,clampHub,updateStats
+local function buildUI()
+local inset=GuiService:GetGuiInset()
+local PAGE_H=312
+local SETTINGS_H=36+PAGE_H+4
+
+local hub=Instance.new("Frame")
+hub.Name="Hub"; hub.Position=UDim2.fromOffset(config.hubX,config.hubY)
+hub.Size=UDim2.fromOffset(300,40+SETTINGS_H+46); hub.BackgroundTransparency=1
+hub.ZIndex=10; hub.Parent=gui
+hubScale=Instance.new("UIScale"); hubScale.Parent=hub
+
+local function box(parent,y,h,trans)
+	local f=Instance.new("Frame")
+	f.Position=UDim2.fromOffset(0,y); f.Size=UDim2.fromOffset(300,h)
+	f.BackgroundColor3=DARK; f.BackgroundTransparency=trans or .2
+	f.BorderSizePixel=0; f.Parent=parent
+	local c=Instance.new("UICorner"); c.CornerRadius=UDim.new(0,12); c.Parent=f
+	return f
+end
+
+local dragStrip=box(hub,0,22,.05)
+dragStrip.BackgroundColor3=STRIP
+local dragLabel=Instance.new("TextLabel")
+dragLabel.Size=UDim2.new(1,0,1,0); dragLabel.BackgroundTransparency=1
+dragLabel.Font=Enum.Font.GothamBold; dragLabel.TextSize=11; dragLabel.TextColor3=WHITE
+dragLabel.Text="⠿ MIRALAB 3.1 • ARRASTE"; dragLabel.Parent=dragStrip
+
+local topBar=box(hub,0,40,.15)
+-- Frame comum de propósito: o CanvasGroup redesenha tudo a cada frame e pesa no celular.
+settings=Instance.new("Frame")
+settings.Size=UDim2.fromOffset(300,SETTINGS_H); settings.BackgroundColor3=DARK
+settings.BackgroundTransparency=.15; settings.BorderSizePixel=0; settings.Parent=hub
+local sc=Instance.new("UICorner"); sc.CornerRadius=UDim.new(0,12); sc.Parent=settings
+
+local resize=Instance.new("TextButton")
+resize.Size=UDim2.fromOffset(22,22); resize.Position=UDim2.new(1,-22,1,-22)
+resize.BackgroundColor3=BLUE; resize.Text="◢"; resize.TextSize=12
+resize.TextColor3=WHITE; resize.Font=Enum.Font.GothamBold; resize.ZIndex=12; resize.Parent=settings
+local rc=Instance.new("UICorner"); rc.CornerRadius=UDim.new(0,6); rc.Parent=resize
+
+local function btn(parent,text,x,y,w,h,size)
+	local b=Instance.new("TextButton")
+	b.Position=UDim2.fromOffset(x,y); b.Size=UDim2.fromOffset(w,h)
+	b.BackgroundColor3=DARK; b.TextColor3=WHITE; b.Text=text
+	b.TextSize=size or 11; b.Font=Enum.Font.GothamBold
+	b.AutoButtonColor=true; b.Parent=parent
+	local c=Instance.new("UICorner"); c.CornerRadius=UDim.new(0,8); c.Parent=b
+	local s=Instance.new("UIStroke"); s.Color=WHITE; s.Transparency=.78; s.Thickness=1; s.Parent=b
+	return b
+end
+local function lbl(parent,text,x,y,w,h,align,size)
+	local l=Instance.new("TextLabel")
+	l.Position=UDim2.fromOffset(x,y); l.Size=UDim2.fromOffset(w,h)
+	l.BackgroundTransparency=1; l.Font=Enum.Font.GothamBold; l.TextSize=size or 11
+	l.TextXAlignment=align or Enum.TextXAlignment.Left; l.TextColor3=WHITE
+	l.TextStrokeTransparency=.6; l.TextWrapped=true; l.Text=text; l.Parent=parent
+	return l
+end
+local function stepper(parent,y,text)
+	local d=btn(parent,"−",8,y,34,26,14)
+	local l=lbl(parent,text,46,y,208,26,Enum.TextXAlignment.Center,11)
+	local u=btn(parent,"+",258,y,34,26,14)
+	return d,l,u
+end
+
+local hubBtn=btn(topBar,"HUB",6,6,52,28)
+local compactBtn=btn(topBar,"▣",62,6,28,28,13)
+local fpsLabel=lbl(topBar,"FPS --",94,6,56,28,nil,12)
+local pingLabel=lbl(topBar,"--±--",152,6,76,28,Enum.TextXAlignment.Center,12)
+local ramLabel=lbl(topBar,"--MB",230,6,64,28,Enum.TextXAlignment.Right,12)
+
+-- abas do hub
+local TAB_NAMES={"MIRA","GFX","SERVER","RES","EXTRA","PLAYER","TOOLS"}
+local tabBtns,pages={},{}
+local TAB_PITCH=54
+local tabShown=0
+local tabScroll=Instance.new("ScrollingFrame")
+tabScroll.Position=UDim2.fromOffset(4,5); tabScroll.Size=UDim2.fromOffset(292,28)
+tabScroll.BackgroundTransparency=1; tabScroll.BorderSizePixel=0; tabScroll.ScrollBarThickness=0
+tabScroll.CanvasSize=UDim2.fromOffset(#TAB_NAMES*TAB_PITCH,0)
+tabScroll.ScrollingDirection=Enum.ScrollingDirection.X; tabScroll.Parent=settings
+for i=1,#TAB_NAMES do
+	tabBtns[i]=btn(tabScroll,TAB_NAMES[i],(i-1)*TAB_PITCH,1,50,26,9)
+	local f
+		if i==3 or i==5 or i==6 or i==7 then -- SERVER, EXTRA, PLAYER e TOOLS rolam pra baixo
+			f=Instance.new("ScrollingFrame")
+			f.CanvasSize=UDim2.fromOffset(0,i==3 and 590 or (i==5 and 380 or (i==6 and 810 or 536)))
+		f.ScrollBarThickness=3; f.BorderSizePixel=0; f.ScrollingDirection=Enum.ScrollingDirection.Y
+	else
+		f=Instance.new("Frame")
+	end
+	f.Name="Page"..i; f.Position=UDim2.fromOffset(0,36); f.Size=UDim2.fromOffset(300,PAGE_H)
+	f.BackgroundTransparency=1; f.Parent=settings
+	pages[i]=f
+end
+local P1,P2,P3,P4,P5,P6,P7=pages[1],pages[2],pages[3],pages[4],pages[5],pages[6],pages[7]
+-- Na aba SERVER as informações do servidor ficam no topo e o painel de sistema (FPS, rede, mover) vem embaixo
+local P4s=P3
+P3=Instance.new("Frame")
+P3.Name="SisBox"; P3.BackgroundTransparency=1; P3.Position=UDim2.fromOffset(0,268)
+P3.Size=UDim2.fromOffset(300,300); P3.Parent=P4s
+
+-- Aba MIRA
+local prevBtn=btn(P1,"◀",8,0,34,28,12)
+local styleName=lbl(P1,"",46,0,208,28,Enum.TextXAlignment.Center,12)
+local nextBtn=btn(P1,"▶",258,0,34,28,12)
+
+local previewBox=Instance.new("Frame")
+previewBox.Position=UDim2.fromOffset(8,32); previewBox.Size=UDim2.fromOffset(284,66)
+previewBox.BackgroundColor3=Color3.fromRGB(8,11,20); previewBox.BorderSizePixel=0
+previewBox.ClipsDescendants=true; previewBox.Parent=P1
+local pbc=Instance.new("UICorner"); pbc.CornerRadius=UDim.new(0,9); pbc.Parent=previewBox
+local pbs=Instance.new("UIStroke"); pbs.Color=WHITE; pbs.Transparency=.85; pbs.Parent=previewBox
+previewParent=Instance.new("Frame")
+previewParent.AnchorPoint=Vector2.new(.5,.5); previewParent.Position=UDim2.fromScale(.5,.5)
+previewParent.Size=UDim2.fromOffset(0,0); previewParent.BackgroundTransparency=1
+previewParent.Parent=previewBox
+lbl(previewBox,"PREVIEW",6,4,80,12,nil,9).TextColor3=Color3.fromRGB(110,125,165)
+
+local colorBtn=btn(P1,"COR",8,102,92,26,10)
+local targetBtn=btn(P1,"ALVO",104,102,92,26,10)
+local visBtn=btn(P1,"ON",200,102,92,26)
+local interBtn=btn(P1,"INTER.",8,132,92,26,10)
+local animBtn=btn(P1,"ANIM",104,132,92,26,10)
+local dotBtn=btn(P1,"PONTO",200,132,92,26,10)
+local sizeDown,sizeLabel,sizeUp=stepper(P1,162,"")
+local alphaDown,alphaLabel,alphaUp=stepper(P1,192,"")
+local gapDown,gapLabel,gapUp=stepper(P1,222,"")
+local outlineBtn=btn(P1,"BORDA",8,252,92,26,10)
+local rainbowBtn=btn(P1,"RGB",104,252,92,26,10)
+local presetBtn=btn(P1,"PRESET",200,252,92,26,10)
+
+-- Aba GFX (gráficos e desempenho)
+lbl(P2,"PERFIL GRÁFICO",8,0,200,14,nil,11)
+local profPrev=btn(P2,"◀",8,16,34,30,12)
+local profName=btn(P2,"",46,16,208,30,12)
+local profNext=btn(P2,"▶",258,16,34,30,12)
+profName.AutoButtonColor=false
+local profDesc=lbl(P2,"",8,48,284,28,nil,10)
+profDesc.TextColor3=Color3.fromRGB(170,180,210)
+local tPart=btn(P2,"PART",8,80,68,26,10)
+local tSomb=btn(P2,"SOMB",80,80,68,26,10)
+local tEfx=btn(P2,"EFX",152,80,68,26,10)
+local tWater=btn(P2,"ÁGUA",224,80,68,26,10)
+local qDown,qLabel,qUp=stepper(P2,110,"")
+local savedQBtn=btn(P2,"SALVAR QUAL.",8,140,140,26,10)
+local autoBtn=btn(P2,"AUTO-PERFIL",152,140,140,26,10)
+local ecoBtn=btn(P2,"ECONOMIA",8,170,284,26,10)
+-- filtro de cor
+lbl(P2,"CORREÇÃO DE COR",8,200,200,12,nil,10)
+local gradePrev=btn(P2,"◀",8,216,34,26,12)
+local gradeName=btn(P2,"Nenhuma",46,216,208,26,11)
+local gradeNext=btn(P2,"▶",258,216,34,26,12)
+gradeName.AutoButtonColor=false
+-- limpeza de explosões
+local alVac=btn(P2,"VACUUM",8,250,140,26,10)
+local gfxInfo=lbl(P2,"",152,250,140,26,nil,9)
+gfxInfo.TextColor3=Color3.fromRGB(170,180,210)
+
+-- Parte de sistema da aba SERVER
+local editBtn=btn(P3,"MOVER",8,0,92,28)
+local compactBtn2=btn(P3,"COMPACTO",104,0,92,28)
+local resetBtn=btn(P3,"RESET POS",200,0,92,28)
+local netBtn=btn(P3,"MODO REDE",8,32,140,28,10)
+local saveLabel=lbl(P3,"local",152,32,140,28,Enum.TextXAlignment.Right,11)
+local statsLabel=lbl(P3,"",8,66,284,80,nil,10)
+statsLabel.TextColor3=Color3.fromRGB(190,200,225)
+statsLabel.TextYAlignment=Enum.TextYAlignment.Top
+local resetAllBtn=btn(P3,"RESTAURAR PADRÕES",8,150,284,26,10)
+local tipLabel=lbl(P3,"Ping real depende da sua internet e do servidor — o script só evita somar carga (FPS/RAM/envios).",8,182,284,44,nil,9)
+tipLabel.TextColor3=Color3.fromRGB(130,142,175)
+
+-- gráfico dos últimos FPS
+local fpsBars,fpsHist={},{}
+do
+	local l=lbl(P3,"FPS (últimos ~20s)",8,227,200,11,nil,9)
+	l.TextColor3=Color3.fromRGB(130,142,175)
+	for i=1,40 do
+		local f=Instance.new("Frame")
+		f.AnchorPoint=Vector2.new(0,1); f.Position=UDim2.fromOffset(8+(i-1)*7.1,296)
+		f.Size=UDim2.fromOffset(5,2); f.BorderSizePixel=0; f.BackgroundColor3=GOOD
+		f.Visible=false; f.Parent=P3
+		fpsBars[i]=f
+	end
+end
+
+-- Aba RES
+local R={btns={}}
+R.val=lbl(P4,"100%",8,2,150,34,nil,26)
+R.status=lbl(P4,"Pronto",150,10,142,20,Enum.TextXAlignment.Right,10)
+do
+	local l=lbl(P4,"PRESETS DE RESOLUÇÃO",8,40,200,12,nil,9)
+	l.TextColor3=Color3.fromRGB(130,142,175)
+end
+for i,pct in ipairs(RES.presets) do
+	local col=(i-1)%3; local row=math.floor((i-1)/3)
+	R.btns[pct]=btn(P4,pct.."%",8+col*96,56+row*38,88,32,12)
+end
+R.d,R.l,R.u=stepper(P4,134,"")
+R.auto=btn(P4,"AUTO AO ENTRAR",8,168,140,28,10)
+R.apply=btn(P4,"REAPLICAR",152,168,140,28,10)
+R.info=lbl(P4,"Muda só a RESOLUÇÃO de renderização (imagem mais pixelada = mais FPS); não mexe nos gráficos. Precisa de executor com setfflag. Em alguns aparelhos o efeito só aparece depois de reentrar no jogo.",8,204,284,100,nil,10)
+R.info.TextColor3=Color3.fromRGB(170,180,210); R.info.TextYAlignment=Enum.TextYAlignment.Top
+
+-- Aba EXTRA
+local X={save={},load={}}
+lbl(P5,"ESTILO DO HUB",8,0,200,12,nil,10)
+X.themeD,X.themeL,X.themeU=stepper(P5,14,"")
+lbl(P5,"SLOTS DE MIRA",8,46,284,12,nil,10)
+for i=1,4 do
+	local col=(i-1)%2; local row=math.floor((i-1)/2); local x=8+col*144; local y=60+row*30
+	X.save[i]=btn(P5,"SALVAR "..i,x,y,140,26,9)
+	X.load[i]=btn(P5,"",x,y+30,140,26,9)
+end
+X.team=btn(P5,"COR AMIGO",8,184,140,26,10)
+X.hp=btn(P5,"ALERTA HP",152,184,140,26,10)
+X.rotD,X.rotL,X.rotU=stepper(P5,214,"")
+X.alD,X.alL,X.alU=stepper(P5,244,"")
+X.saveFile=btn(P5,"SALVAR JSON",8,274,140,28,10)
+X.loadFile=btn(P5,"CARREGAR JSON",152,274,140,28,10)
+X.fileMsg=lbl(P5,"Arquivo: workspace/CrosshairHub_Config.json",8,306,284,26,nil,9)
+X.fileMsg.TextColor3=Color3.fromRGB(130,142,175); X.fileMsg.TextYAlignment=Enum.TextYAlignment.Top
+X.info=lbl(P5,"MiraLab 3.1 • Créditos: Cue, Claude e Qwen",8,336,284,24,nil,9)
+X.info.TextColor3=Color3.fromRGB(170,180,210); X.info.TextYAlignment=Enum.TextYAlignment.Top
+
+-- Ajudas pra montar os botões e sliders das abas PLAYER e TOOLS
+local function corner(o,r) local c=Instance.new("UICorner"); c.CornerRadius=UDim.new(0,r); c.Parent=o end
+local V={tog={},sl={},drag=nil}
+local MODES={"MOVER (joystick/WASD)","CAM + WASD","AUTO (sempre à frente)"}
+local function mvToggle(parent,key,text,x,y,w)
+	local b=btn(parent,text,x,y,w,26,10)
+	V.tog[key]={b=b,t=text}
+	connect(b.Activated,function() MV.toggle(key) end)
+	return b
+end
+mvToggle(P2,"fullbright","LUZ TOTAL",8,282,140); mvToggle(P2,"nofog","SEM NÉVOA",152,282,140)
+mvToggle(P1,"shiftlock","SHIFT LOCK",8,282,140)
+V.lockTog=btn(P1,"BOTÃO NA TELA",152,282,140,26,10)
+local function mvSlider(parent,y,title,min,max,key,fmt)
+	local s={}
+	local label=lbl(parent,"",8,y,284,12,nil,10)
+	local hit=Instance.new("TextButton")
+	hit.Text=""; hit.AutoButtonColor=false; hit.BackgroundTransparency=1
+	hit.Position=UDim2.fromOffset(8,y+13); hit.Size=UDim2.fromOffset(284,22); hit.Parent=parent
+	local track=Instance.new("Frame")
+	track.BackgroundColor3=Color3.fromRGB(45,50,64); track.BorderSizePixel=0
+	track.Position=UDim2.fromOffset(8,y+21); track.Size=UDim2.fromOffset(284,6); track.Parent=parent
+	corner(track,3)
+	local fill=Instance.new("Frame")
+	fill.BackgroundColor3=GREEN; fill.BorderSizePixel=0; fill.Size=UDim2.fromScale(0,1); fill.Parent=track
+	corner(fill,3)
+	local knob=Instance.new("Frame")
+	knob.BackgroundColor3=WHITE; knob.BorderSizePixel=0; knob.AnchorPoint=Vector2.new(.5,.5)
+	knob.Size=UDim2.fromOffset(14,14); knob.Position=UDim2.fromScale(0,.5); knob.Parent=track
+	corner(knob,7)
+	function s.refresh()
+		local p=(config[key]-min)/(max-min)
+		fill.Size=UDim2.fromScale(math.clamp(p,0,1),1)
+		knob.Position=UDim2.fromScale(math.clamp(p,0,1),.5)
+		label.Text=title..": "..string.format(fmt or "%d",config[key])
+	end
+	function s.setX(x)
+		local w=track.AbsoluteSize.X
+		if w<=0 then return end
+		local p=math.clamp((x-track.AbsolutePosition.X)/w,0,1)
+		config[key]=math.floor(min+p*(max-min)+.5)
+		s.refresh()
+	end
+	connect(hit.InputBegan,function(i)
+		if i.UserInputType==Enum.UserInputType.Touch or i.UserInputType==Enum.UserInputType.MouseButton1 then
+			V.drag={s=s,input=i,mouse=(i.UserInputType==Enum.UserInputType.MouseButton1)}
+			s.setX(i.Position.X)
+		end
+	end)
+	V.sl[#V.sl+1]=s
+	return s
+end
+connect(UserInputService.InputChanged,function(i)
+	local d=V.drag
+	if d and (i==d.input or (d.mouse and i.UserInputType==Enum.UserInputType.MouseMovement)) then d.s.setX(i.Position.X) end
+end)
+connect(UserInputService.InputEnded,function(i)
+	local d=V.drag
+	if d and (i==d.input or (d.mouse and i.UserInputType==Enum.UserInputType.MouseButton1)) then V.drag=nil; persist() end
+end)
+
+-- Aba SERVER: informações do servidor no topo
+V.tog2={}
+local function svToggle(parent,key,text,x,y,w)
+	local b=btn(parent,text,x,y,w,26,10)
+	V.tog2[key]={b=b,t=text}
+	connect(b.Activated,function() SV.toggle(key) end)
+	return b
+end
+local function secLabel(parent,text,y)
+	local l=lbl(parent,text,8,y,284,12,nil,10)
+	l.TextColor3=Color3.fromRGB(130,142,175)
+	return l
+end
+local function infoLabel(parent,x,y,w,h,size)
+	local l=lbl(parent,"",x,y,w,h,nil,size or 10)
+	l.TextColor3=Color3.fromRGB(170,180,210); l.TextYAlignment=Enum.TextYAlignment.Top
+	return l
+end
+secLabel(P4s,"SERVIDOR",0)
+V.srv=infoLabel(P4s,8,14,284,104)
+V.copyJob=btn(P4s,"COPIAR JOBID",8,122,92,26,9)
+V.copyJoin=btn(P4s,"COPIAR JOIN",104,122,92,26,9)
+V.copyGame=btn(P4s,"COPIAR NOME",200,122,92,26,9)
+V.hop=btn(P4s,"SERVER HOP",8,152,140,26,10)
+V.small=btn(P4s,"MENOS CHEIO",152,152,140,26,10)
+V.rejoinSame=btn(P4s,"REJOIN",8,182,140,26,10)
+svToggle(P4s,"autohub","AUTO-HUB",152,182,140)
+V.copyPlace=btn(P4s,"COPIAR PLACE ID",8,212,140,26,9)
+V.copyReport=btn(P4s,"COPIAR DIAGNÓSTICO",152,212,140,26,9)
+svToggle(P4s,"arejoin","AUTO-REJOIN",8,242,140)
+V.srvMsg=infoLabel(P4s,152,242,140,26,9)
+
+-- Aba PLAYER: movimento, câmera, física, teleporte e jogadores
+secLabel(P6,"MOVIMENTO",0)
+mvToggle(P6,"speed","SPEED",8,14,92); mvToggle(P6,"fly","FLY",104,14,92); mvToggle(P6,"noclip","NOCLIP",200,14,92)
+mvSlider(P6,44,"SPEED (studs/s)",0,200,"speedVal")
+V.mode=btn(P6,"",8,82,284,26,10)
+mvSlider(P6,110,"VELOCIDADE DO FLY",0,200,"flyVal")
+secLabel(P6,"CÂMERA",154)
+mvToggle(P6,"zoom","ZOOM LIVRE",8,168,140); mvToggle(P6,"fov","FOV",152,168,140)
+mvSlider(P6,198,"FOV (campo de visão)",30,120,"fovVal")
+secLabel(P6,"FÍSICA",238)
+mvToggle(P6,"jump","PULO",8,252,92); mvToggle(P6,"grav","GRAVIDADE",104,252,92); mvToggle(P6,"ijump","PULO INF.",200,252,92)
+mvSlider(P6,282,"FORÇA DO PULO",0,250,"jumpVal")
+mvSlider(P6,320,"GRAVIDADE",0,400,"gravVal")
+mvToggle(P6,"antifling","ANTI-FLING",104,360,92); mvToggle(P6,"antivoid","ANTI-VOID",200,360,92)
+secLabel(P6,"TELEPORTE",394)
+mvToggle(P6,"ctp","TP TOQUE",8,408,92)
+V.savePos=btn(P6,"SALVAR POS",104,408,92,26,10)
+V.goPos=btn(P6,"IR P/ POS",200,408,92,26,10)
+secLabel(P6,"JOGADOR",442)
+V.pd,V.pl,V.pu=stepper(P6,456,"")
+V.go=btn(P6,"IR ATÉ",8,486,92,26,10)
+mvToggle(P6,"spec","OBSERVAR",104,486,92)
+V.refreshP=btn(P6,"ATUALIZAR",200,486,92,26,10)
+mvToggle(P6,"esp","ESP SELEC.",8,516,140)
+V.inspect=infoLabel(P6,8,546,284,50)
+secLabel(P6,"COORDENADAS",600)
+V.xyz=Instance.new("TextBox")
+V.xyz.PlaceholderText="x, y, z"; V.xyz.Text=""; V.xyz.ClearTextOnFocus=false
+V.xyz.Font=Enum.Font.Gotham; V.xyz.TextSize=11; V.xyz.TextColor3=WHITE
+V.xyz.PlaceholderColor3=Color3.fromRGB(130,142,175); V.xyz.BackgroundColor3=DARK
+V.xyz.Position=UDim2.fromOffset(8,614); V.xyz.Size=UDim2.fromOffset(196,26); V.xyz.Parent=P6
+corner(V.xyz,8)
+V.goXYZ=btn(P6,"IR",208,614,84,26,10)
+V.copyPos=btn(P6,"COPIAR POSIÇÃO",8,644,140,26,10)
+V.resetAll=btn(P6,"DESLIGAR TUDO",152,644,140,26,10)
+V.msg=infoLabel(P6,8,676,284,44)
+secLabel(P6,"MEU STATUS (SOMENTE LEITURA)",728)
+V.meInfo=infoLabel(P6,8,742,284,44,10)
+V.updateSelf=function()
+	local c=player.Character
+	local h=c and c:FindFirstChildOfClass("Humanoid")
+	local r=c and c:FindFirstChild("HumanoidRootPart")
+	if not h or not r then V.meInfo.Text="Personagem ainda não está disponível."; return end
+	local p=r.Position
+	V.meInfo.Text=string.format("Vida %d/%d • WalkSpeed %.1f\nPosição: %.1f, %.1f, %.1f • %s",
+		math.floor(h.Health+.5),math.floor(h.MaxHealth+.5),h.WalkSpeed,p.X,p.Y,p.Z,h:GetState().Name)
+end
+
+-- Aba TOOLS: visão, limpeza, scanner e privacidade
+secLabel(P7,"VISÃO",0)
+secLabel(P7,"LIMPEZA",0)
+V.cleanRam=btn(P7,"LIMPAR RAM",8,14,92,26,10)
+V.cleanJunk=btn(P7,"LIMPAR LIXO",104,14,92,26,10)
+svToggle(P7,"auto","AUTO 60s",200,14,92)
+V.ramMsg=infoLabel(P7,8,44,284,28)
+secLabel(P7,"SCANNER",76)
+V.scan=btn(P7,"ESCANEAR JOGO",8,90,284,26,10)
+V.scanMsg=infoLabel(P7,8,120,284,70)
+V.unload=btn(P7,"DESCARREGAR HUB",8,198,284,26,10)
+V.unload.BackgroundColor3=Color3.fromRGB(110,30,40)
+V.hMsg=infoLabel(P7,8,228,284,30,9)
+secLabel(P7,"ATALHO / DIAGNÓSTICO",266)
+V.hotkey=btn(P7,"ATALHO F6",8,280,284,26,10)
+V.copyDiag=btn(P7,"COPIAR DIAGNÓSTICO",8,310,284,26,10)
+V.copyDiagMsg=infoLabel(P7,8,340,284,30,9)
+
+-- Posição e arrasto do hub
+updateLayout=function()
+	local editing=config.edit and not config.compact
+	dragStrip.Visible=editing
+	resize.Visible=editing
+	local off=editing and 26 or 0
+	local showSettings=config.open and not config.compact
+	topBar.Position=UDim2.fromOffset(0,off)
+	settings.Position=UDim2.fromOffset(0,off+46)
+	settings.Visible=showSettings
+	hub.Size=UDim2.fromOffset(300,off+(showSettings and 46+SETTINGS_H or 40))
+	hub.Position=UDim2.fromOffset(config.hubX,config.hubY)
+	if clampHub then clampHub() end
+end
+
+clampHub=function()
+	local cam=Workspace.CurrentCamera
+	local v=cam and cam.ViewportSize or Vector2.new(1280,720)
+	local size=hub.AbsoluteSize
+	config.hubX=math.clamp(config.hubX,4,math.max(4,v.X-size.X-4))
+	config.hubY=math.clamp(config.hubY,inset.Y+4,math.max(inset.Y+4,v.Y-size.Y-4))
+	hub.Position=UDim2.fromOffset(config.hubX,config.hubY)
+end
+connect(hubScale:GetPropertyChangedSignal("Scale"),function() clampHub() end)
+
+local viewportConn
+local function watchViewport()
+	if viewportConn then viewportConn:Disconnect(); viewportConn=nil end
+	inset=GuiService:GetGuiInset()
+	local cam=Workspace.CurrentCamera
+	if cam then
+		viewportConn=connect(cam:GetPropertyChangedSignal("ViewportSize"),function()
+			inset=GuiService:GetGuiInset()
+			clampHub()
+		end)
+	end
+	task.defer(clampHub)
+end
+watchViewport()
+connect(Workspace:GetPropertyChangedSignal("CurrentCamera"),watchViewport)
+local drag=nil
+local function beginDrag(kind,input)
+	if not config.edit then return end
+	if input.UserInputType~=Enum.UserInputType.Touch and input.UserInputType~=Enum.UserInputType.MouseButton1 then return end
+	drag={kind=kind,input=input,mouse=input.UserInputType==Enum.UserInputType.MouseButton1,
+		p0=Vector2.new(input.Position.X,input.Position.Y),x0=config.hubX,y0=config.hubY,s0=config.hubScale}
+end
+connect(dragStrip.InputBegan,function(i) beginDrag("move",i) end)
+connect(resize.InputBegan,function(i) beginDrag("resize",i) end)
+connect(UserInputService.InputChanged,function(i)
+	if not drag then return end
+	if i==drag.input or (drag.mouse and i.UserInputType==Enum.UserInputType.MouseMovement) then
+		local d=Vector2.new(i.Position.X,i.Position.Y)-drag.p0
+		if drag.kind=="move" then
+			config.hubX=drag.x0+d.X; config.hubY=drag.y0+d.Y; clampHub()
+		else
+			config.hubScale=math.clamp(drag.s0+d.X/300,.6,1.6)
+		end
+	end
+end)
+connect(UserInputService.InputEnded,function(i)
+	if not drag then return end
+	if i==drag.input or (drag.mouse and i.UserInputType==Enum.UserInputType.MouseButton1) then
+		drag=nil; persist()
+	end
+end)
+
+-- Estatísticas (FPS, ping e RAM)
+local frameCount,statElapsed,lastPing,jitter=0,0,nil,0
+local fpsAvg,memPeak=60,0
+local pingBuf,pingN,pingIdx={},0,0
+local lowStreak,autoCool=0,os.clock()+15
+local lastMem,lastFps=0,0
+
+local function readPing()
+	local ok,s=pcall(function() return player:GetNetworkPing() end)
+	if ok and type(s)=="number" then return s*1000 end
+	local ok2,ms=pcall(function() return Stats.Network.ServerStatsItem["Data Ping"]:GetValue() end)
+	if ok2 and type(ms)=="number" then return ms end
+	return nil
+end
+
+local function pingStats()
+	if pingN==0 then return nil end
+	local sum,mn,mx=0,math.huge,0
+	for i=1,pingN do
+		local v=pingBuf[i]
+		sum+=v; mn=math.min(mn,v); mx=math.max(mx,v)
+	end
+	return sum/pingN,mn,mx
+end
+
+local function refreshStatsLabel()
+	local avg,mn,mx=pingStats()
+	local line1
+	if avg then
+		line1=string.format("Ping: %d ms (média %d • mín %d • máx %d) • jitter %d ms",
+			math.floor((lastPing or avg)+.5),math.floor(avg+.5),math.floor(mn+.5),math.floor(mx+.5),math.floor(jitter+.5))
+	else
+		line1="Ping: indisponível"
+	end
+	local line3=""
+	if avg and (avg>180 or jitter>50) then
+		line3="\n⚠ Rede instável: feche downloads/streams, prefira cabo ou Wi-Fi 5GHz e servidores mais próximos."
+	end
+	statsLabel.Text=string.format("%s\nFPS: %d (média %d) • RAM: %.0fMB (pico %.0fMB)%s",
+		line1,lastFps,math.floor(fpsAvg+.5),lastMem,memPeak,line3)
+end
+
+updateStats=function(dt)
+	frameCount+=1; statElapsed+=dt
+	if statElapsed<(config.eco and 1 or .5) then return end
+	local win=statElapsed
+	local fps=math.floor(frameCount/win+.5)
+	frameCount,statElapsed=0,0
+	lastFps=fps
+	fpsAvg+=(fps-fpsAvg)*.15
+	fpsLabel.Text="FPS "..fps
+	fpsLabel.TextColor3=fps>=50 and GOOD or fps>=30 and WARN or BAD
+	fpsHist[#fpsHist+1]=fps
+	if #fpsHist>40 then table.remove(fpsHist,1) end
+	if settings.Visible and config.tab==3 then
+		for i=1,40 do
+			local v,b=fpsHist[i],fpsBars[i]
+			if v then
+				b.Size=UDim2.fromOffset(5,math.clamp(v/60,0,1)*54+2)
+				b.BackgroundColor3=v>=50 and GOOD or v>=30 and WARN or BAD
+				b.Visible=true
+			else b.Visible=false end
+		end
+	end
+
+	local ping=readPing()
+	if ping then
+		if lastPing then jitter+=(math.abs(ping-lastPing)-jitter)*.35 end
+		lastPing=ping
+		pingIdx=pingIdx%24+1; pingBuf[pingIdx]=ping; pingN=math.min(pingN+1,24)
+		pingLabel.Text=string.format("%d±%d",math.floor(ping+.5),math.floor(jitter+.5))
+		pingLabel.TextColor3=(ping<=100 and jitter<30) and GOOD or (ping<=200 and jitter<55) and WARN or BAD
+	else
+		pingLabel.Text="--±--"; pingLabel.TextColor3=WHITE
+	end
+
+	local ok,mem=pcall(function() return Stats:GetTotalMemoryUsageMb() end)
+	if ok then lastMem=mem; memPeak=math.max(memPeak,mem) end
+	ramLabel.Text=ok and string.format("%.0fMB",mem) or "--MB"
+	ramLabel.TextColor3=(ok and mem>1200) and BAD or (ok and mem>800) and WARN or WHITE
+
+	-- Auto-perfil: se o FPS ficar baixo por uns 2s, desce um degrau de otimização
+	if config.autoPerf and os.clock()>autoCool then
+		if fps<28 then lowStreak+=win else lowStreak=0 end
+		if lowStreak>=2 then
+			lowStreak=0
+			local nxt=AUTO_NEXT[config.profile]
+			if nxt and nxt~=config.profile then
+				autoCool=os.clock()+10
+				setProfile(nxt)
+			end
+		end
+	else
+		lowStreak=0
+	end
+
+	if settings.Visible and config.tab==3 then refreshStatsLabel() end
+end
+
+-- Atualiza a interface
+local function sub(b,on,t) b.Text=t..(on and " ✓" or " ✕"); b.BackgroundColor3=on and GREEN or DARK end
+
+updateUI=function()
+	for i=1,#TAB_NAMES do
+		if pages[i] then
+			pages[i].Visible=(config.tab==i)
+			if tabBtns[i] then tabBtns[i].BackgroundColor3=(config.tab==i) and BLUE or DARK end
+		end
+	end
+
+	-- mira
+	styleName.Text=string.format("%d/%d %s",config.style,#STYLES,STYLES[config.style].name)
+	colorBtn.Text="COR "..PALETTE[config.color].name
+	colorBtn.BackgroundColor3=PALETTE[config.color].color; colorBtn.TextColor3=OUTLINE
+	targetBtn.Text="ALVO "..PALETTE[config.targetColor].name
+	targetBtn.BackgroundColor3=PALETTE[config.targetColor].color; targetBtn.TextColor3=OUTLINE
+	visBtn.Text=config.hidden and "OFF" or "ON"
+	visBtn.BackgroundColor3=config.hidden and DARK or GREEN
+	sub(interBtn,config.interactive,"INTER."); sub(animBtn,config.anim,"ANIM"); sub(dotBtn,config.dot,"PONTO")
+	sub(outlineBtn,config.outline,"BORDA"); sub(rainbowBtn,config.rainbow,"RGB")
+	sizeLabel.Text=string.format("TAMANHO %.1fx",config.size)
+	alphaLabel.Text=string.format("OPACIDADE %d%%",math.floor(config.alpha*100+.5))
+	gapLabel.Text=string.format("ESPAÇO %d",math.floor(config.gap+.5))
+	presetBtn.Text=presetIdx==0 and "PRESET ▸" or CROSS_PRESETS[presetIdx].name
+
+	-- gráficos
+	local P=PROFILES[config.profile]
+	profName.Text=string.format("%d/%d %s",config.profile,PROFILE_COUNT,P.name)
+	profName.BackgroundColor3=config.profile==0 and DARK or (config.profile==3 and Color3.fromRGB(120,70,200) or GREEN)
+	profDesc.Text=P.desc
+	sub(tPart,config.stripParticles,"PART"); sub(tSomb,config.stripShadows,"SOMB")
+	sub(tEfx,config.stripEffects,"EFX"); sub(tWater,config.stripWater,"ÁGUA")
+	qLabel.Text=config.profile==0 and "QUALIDADE (escolha um perfil)" or ("QUALIDADE "..config.quality)
+	sub(savedQBtn,config.savedQuality,"SALVAR QUAL."); sub(autoBtn,config.autoPerf,"AUTO-PERFIL")
+	sub(ecoBtn,config.eco,"ECONOMIA")
+	local g=GRADES[config.grade] or GRADES[1]
+	gradeName.Text=string.format("%d/%d %s",config.grade,#GRADES,g.Name)
+	gradeName.BackgroundColor3=config.grade==1 and DARK or BLUE
+	gfxInfo.Text=string.format("%d obj%s",gfx.count,gfx.scanning and "…" or "")
+
+	-- sistema
+	editBtn.Text=config.edit and "TRAVAR" or "MOVER"
+	editBtn.BackgroundColor3=config.edit and GREEN or DARK
+	compactBtn2.Text=config.compact and "EXPANDIR" or "COMPACTO"
+	compactBtn2.BackgroundColor3=config.compact and GREEN or DARK
+	compactBtn.BackgroundColor3=config.compact and GREEN or DARK
+	sub(netBtn,config.netSaver,"MODO REDE")
+	saveLabel.Text=saveStatus
+	hubBtn.Text=(config.open and not config.compact) and "FECHAR" or "HUB"
+	hubBtn.BackgroundColor3=(config.open and not config.compact) and GREEN or DARK
+	if config.tab==3 then refreshStatsLabel() end
+
+	-- resolução
+	R.val.Text=config.res.."%"
+	R.l.Text="AJUSTE FINO "..config.res.."%"
+	for pct,b in pairs(R.btns) do b.BackgroundColor3=(pct==config.res) and BLUE or DARK end
+	sub(R.auto,config.resAuto,"AUTO AO ENTRAR")
+	R.status.Text=RES.msg
+	R.status.TextColor3=RES.ok==true and GOOD or RES.ok==false and BAD or WHITE
+
+	-- extras
+	X.themeL.Text=string.format("%d/%d %s",config.theme,#THEMES,THEMES[config.theme].name)
+		for i=1,4 do
+			local has=config["slot"..i]~=""
+			X.load[i].Text=has and ("CARREGAR "..i) or ("VAZIO "..i)
+		X.load[i].BackgroundColor3=has and BLUE or DARK
+	end
+	sub(X.team,config.teamColor,"COR AMIGO"); sub(X.hp,config.lowHp,"ALERTA HP")
+	X.rotL.Text=string.format("GIRO DA MIRA %d°",config.rot)
+	X.alL.Text=string.format("TRANSP. HUB %d%%",math.floor(config.hubAlpha*100+.5))
+	for k,t in pairs(V.tog) do sub(t.b,MV.on[k],t.t) end
+	sub(V.lockTog,config.lockBtn,"BOTÃO NA TELA")
+	MV.lockVisual()
+	SV.on.autohub=(config.autoReconnect==true)
+	for k,t in pairs(V.tog2) do sub(t.b,SV.on[k],t.t) end
+	V.srvMsg.Text=SV.msg; V.hMsg.Text=SV.msg
+		V.ramMsg.Text=SV.ramMsg; V.scanMsg.Text=SV.scanMsg
+		V.cleanJunk.Text=SV.junkActive and "RESTAURAR" or "EFEITOS OFF"
+		sub(V.hotkey,config.menuHotkey,"ATALHO F6")
+		if V.updateSelf then V.updateSelf() end
+	if tabShown~=config.tab then
+		tabShown=config.tab
+		tabScroll.CanvasPosition=Vector2.new(math.clamp((config.tab-1)*TAB_PITCH-120,0,math.max(0,#TAB_NAMES*TAB_PITCH-292)),0)
+	end
+		for _,sl in ipairs(V.sl) do sl.refresh() end
+		V.mode.Text="MODO DO SPEED: "..MODES[config.speedMode]
+		V.pl.Text=MV.playerLabel()
+		V.msg.Text=MV.msg.."\nTP TOQUE: toque no mapa (PC: Ctrl+clique)."
+		local activeTheme=THEMES[config.theme] or THEMES[1]
+		local panelAlpha=activeTheme.glass and math.max(config.hubAlpha,.34) or config.hubAlpha
+		settings.BackgroundTransparency=panelAlpha
+		topBar.BackgroundTransparency=panelAlpha
+		updateLayout()
+	end
+
+local function changed() applyStyle(); updateUI(); persist() end
+local function setPanel(open)
+	config.open=open
+	if open then config.compact=false end
+	updateUI(); persist()
+end
+setProfile=function(i)
+	config.profile=i
+	if i~=0 then config.quality=PROFILES[i].quality end
+	applyProfile(); updateUI(); persist()
+end
+local function toggleCompact()
+	config.compact=not config.compact
+	if not config.compact then config.open=true end
+	updateUI(); persist()
+end
+local function simple(key,rebuild)
+	config[key]=not config[key]
+	if rebuild then applyStyle() end
+	updateUI(); persist()
+end
+local function subToggle(k)
+	config[k]=not config[k]
+	if config.profile~=0 then applyProfile() end
+	updateUI(); persist()
+end
+local function setQ(delta)
+	if config.profile==0 then return end
+	config.quality=math.clamp(config.quality+delta,1,10)
+	setQuality(config.quality)
+	updateUI(); persist()
+end
+
+for i=1,#TAB_NAMES do
+	connect(tabBtns[i].Activated,function() config.tab=i; updateUI(); persist() end)
+end
+connect(hubBtn.Activated,function() setPanel(not (config.open and not config.compact)) end)
+connect(compactBtn.Activated,toggleCompact)
+connect(compactBtn2.Activated,toggleCompact)
+connect(nextBtn.Activated,function() config.style=config.style%#STYLES+1; presetIdx=0; changed() end)
+connect(prevBtn.Activated,function() config.style=(config.style-2)%#STYLES+1; presetIdx=0; changed() end)
+connect(colorBtn.Activated,function() config.color=config.color%#PALETTE+1; changed() end)
+connect(targetBtn.Activated,function() config.targetColor=config.targetColor%#PALETTE+1; updateUI(); persist() end)
+connect(visBtn.Activated,function() config.hidden=not config.hidden; holder.Visible=not config.hidden; updateUI(); persist() end)
+connect(interBtn.Activated,function() simple("interactive") end)
+connect(animBtn.Activated,function() simple("anim",true) end)
+connect(dotBtn.Activated,function() simple("dot",true) end)
+connect(outlineBtn.Activated,function() simple("outline") end)
+connect(rainbowBtn.Activated,function() simple("rainbow") end)
+connect(sizeDown.Activated,function() config.size=math.clamp(config.size-.1,.6,2); updateUI(); persist() end)
+connect(sizeUp.Activated,function() config.size=math.clamp(config.size+.1,.6,2); updateUI(); persist() end)
+connect(alphaDown.Activated,function() config.alpha=math.clamp(config.alpha-.1,.2,1); updateUI(); persist() end)
+connect(alphaUp.Activated,function() config.alpha=math.clamp(config.alpha+.1,.2,1); updateUI(); persist() end)
+connect(gapDown.Activated,function() config.gap=math.clamp(config.gap-1,0,8); updateUI(); persist() end)
+connect(gapUp.Activated,function() config.gap=math.clamp(config.gap+1,0,8); updateUI(); persist() end)
+connect(presetBtn.Activated,function()
+	presetIdx=presetIdx%#CROSS_PRESETS+1
+	for k,v in pairs(CROSS_PRESETS[presetIdx]) do
+		if k~="name" then config[k]=v end
+	end
+	changed()
+end)
+
+connect(profPrev.Activated,function() setProfile((config.profile-1)%(PROFILE_COUNT+1)) end)
+connect(profNext.Activated,function() setProfile((config.profile+1)%(PROFILE_COUNT+1)) end)
+connect(tPart.Activated,function() subToggle("stripParticles") end)
+connect(tSomb.Activated,function() subToggle("stripShadows") end)
+connect(tEfx.Activated,function() subToggle("stripEffects") end)
+connect(tWater.Activated,function() subToggle("stripWater") end)
+connect(qDown.Activated,function() setQ(-1) end)
+connect(qUp.Activated,function() setQ(1) end)
+		connect(savedQBtn.Activated,function()
+			config.savedQuality=not config.savedQuality
+			if config.profile~=0 then setQuality(config.quality) end
+			if not config.savedQuality and gfx.snap and gfx.snap.saved~=nil and gfx.snap.savedApplied~=nil then
+				pcall(function()
+					local ugs=UserSettings():GetService("UserGameSettings")
+					if ugs.SavedQualityLevel==gfx.snap.savedApplied then ugs.SavedQualityLevel=gfx.snap.saved end
+				end)
+				gfx.snap.saved=nil; gfx.snap.savedApplied=nil
+			end
+			updateUI(); persist()
+		end)
+connect(autoBtn.Activated,function() simple("autoPerf") end)
+connect(ecoBtn.Activated,function() simple("eco") end)
+connect(gradePrev.Activated,function()
+	applyGrade((config.grade-2)%#GRADES+1); updateUI(); persist()
+end)
+connect(gradeNext.Activated,function()
+	applyGrade(config.grade%#GRADES+1); updateUI(); persist()
+end)
+connect(gradeName.Activated,function()
+	applyGrade(config.grade%#GRADES+1); updateUI(); persist()
+end)
+connect(alVac.Activated,function()
+	local n=AL.vacuumOnce()
+	gfxInfo.Text="Vacuum: "..tostring(n).." explosions"
+end)
+
+
+connect(editBtn.Activated,function() config.edit=not config.edit; updateUI(); clampHub(); persist() end)
+connect(resetBtn.Activated,function() config.hubX=12; config.hubY=inset.Y+10; config.hubScale=1; updateUI(); clampHub(); persist() end)
+connect(netBtn.Activated,function() simple("netSaver") end)
+connect(resetAllBtn.Activated,function()
+	for k,v in pairs(DEFAULTS) do config[k]=v end
+	presetIdx=0
+	applyStyle(); applyProfile(); applyGrade(1); applyTheme(config.theme)
+	applyRes(100)
+	MV.resetAll(); SV.resetAll()
+	updateUI(); clampHub(); persist()
+end)
+
+-- Resolução, temas e slots de mira
+local themeDefaults={fonts={},corners={},strokes={},textColors={},textSizes={},backgrounds={}}
+local function setThemeBlur(enabled)
+	if enabled then
+		if not themeBlur or not themeBlur.Parent then
+			local ok,e=pcall(function()
+				local b=Instance.new("BlurEffect"); b.Name="MiraLabThemeBlur"; b.Size=6; b.Parent=Lighting; return b
+			end)
+			if ok then themeBlur=e end
+		end
+	elseif themeBlur then
+		pcall(function() themeBlur:Destroy() end); themeBlur=nil
+	end
+end
+applyTheme=function(i)
+	i=math.clamp(math.floor(tonumber(i) or 1),1,#THEMES)
+	local T=THEMES[i] or THEMES[1]
+	local oldDark,oldBlue,oldGreen,oldStrip=DARK,BLUE,GREEN,STRIP
+	DARK,BLUE,GREEN,STRIP=T.dark,T.blue,T.green,T.strip
+	for _,d in ipairs(hub:GetDescendants()) do
+		if d:IsA("GuiObject") then
+			local c=d.BackgroundColor3
+			if c==oldDark then d.BackgroundColor3=DARK
+			elseif c==oldBlue then d.BackgroundColor3=BLUE
+			elseif c==oldGreen then d.BackgroundColor3=GREEN
+			elseif c==oldStrip then d.BackgroundColor3=STRIP end
+			if themeDefaults.backgrounds[d]==nil then themeDefaults.backgrounds[d]=d.BackgroundTransparency end
+			local baseTransparency=themeDefaults.backgrounds[d]
+			if T.glass and (d:IsA("Frame") or d:IsA("TextButton")) and baseTransparency<1 then
+				d.BackgroundTransparency=math.max(baseTransparency,.2)
+			else
+				d.BackgroundTransparency=baseTransparency
+			end
+		end
+		if d:IsA("TextLabel") or d:IsA("TextButton") or d:IsA("TextBox") then
+			if themeDefaults.fonts[d]==nil then themeDefaults.fonts[d]=d.Font end
+			if themeDefaults.textColors[d]==nil then themeDefaults.textColors[d]=d.TextColor3 end
+			if themeDefaults.textSizes[d]==nil then themeDefaults.textSizes[d]=d.TextSize end
+			local baseSize=themeDefaults.textSizes[d]
+			d.TextSize=baseSize<=11 and baseSize+2 or (baseSize<=18 and baseSize+1 or math.floor(baseSize*1.1+.5))
+			d.Font=T.font or themeDefaults.fonts[d]
+			d.TextColor3=themeDefaults.textColors[d]
+		elseif d:IsA("UICorner") then
+			if themeDefaults.corners[d]==nil then themeDefaults.corners[d]=d.CornerRadius end
+			d.CornerRadius=T.corner and UDim.new(0,T.corner) or themeDefaults.corners[d]
+		elseif d:IsA("UIStroke") then
+			if themeDefaults.strokes[d]==nil then themeDefaults.strokes[d]={Color=d.Color,Transparency=d.Transparency,Thickness=d.Thickness} end
+			if T.glass then
+				d.Color=Color3.fromRGB(220,238,248); d.Transparency=.5; d.Thickness=1
+			else
+				local st=themeDefaults.strokes[d]
+				d.Color=st.Color; d.Transparency=st.Transparency; d.Thickness=st.Thickness
+			end
+		end
+	end
+	setThemeBlur(T.glass==true)
+end
+
+local function setRes(p) applyRes(p); updateUI(); persist() end
+
+local SLOT_KEYS={"style","color","targetColor","size","alpha","gap","outline","dot","rainbow","anim","interactive"}
+local function saveSlot(i)
+	local t={}
+	for _,k in ipairs(SLOT_KEYS) do t[k]=config[k] end
+	config["slot"..i]=HttpService:JSONEncode(t)
+	updateUI(); persist()
+end
+local function loadSlot(i)
+	local raw=config["slot"..i]
+	if raw=="" then return end
+	local ok,d=pcall(function() return HttpService:JSONDecode(raw) end)
+	if not ok or type(d)~="table" then return end
+	for _,k in ipairs(SLOT_KEYS) do
+		if typeof(d[k])==typeof(DEFAULTS[k]) and (type(d[k])~="number" or finiteNumber(d[k])) then config[k]=d[k] end
+	end
+	config.style=math.clamp(math.floor(config.style),1,#STYLES)
+	config.color=math.clamp(math.floor(config.color),1,#PALETTE)
+	config.targetColor=math.clamp(math.floor(config.targetColor),1,#PALETTE)
+	config.size=math.clamp(config.size,.6,2)
+	config.alpha=math.clamp(config.alpha,.2,1)
+	config.gap=math.clamp(config.gap,0,8)
+	presetIdx=0; changed()
+end
+local function stepAlpha(d)
+	config.hubAlpha=math.clamp(math.floor((config.hubAlpha+d)*100+.5)/100,0,.6)
+	updateUI(); persist()
+end
+
+connect(R.d.Activated,function() setRes(config.res-5) end)
+connect(R.u.Activated,function() setRes(config.res+5) end)
+connect(R.apply.Activated,function() setRes(config.res) end)
+connect(R.auto.Activated,function() simple("resAuto") end)
+for pct,b in pairs(R.btns) do connect(b.Activated,function() setRes(pct) end) end
+
+connect(X.themeD.Activated,function() config.theme=(config.theme-2)%#THEMES+1; applyTheme(config.theme); updateUI(); persist() end)
+connect(X.themeU.Activated,function() config.theme=config.theme%#THEMES+1; applyTheme(config.theme); updateUI(); persist() end)
+for i=1,4 do
+	connect(X.save[i].Activated,function() saveSlot(i) end)
+	connect(X.load[i].Activated,function() loadSlot(i) end)
+end
+connect(X.team.Activated,function() simple("teamColor") end)
+connect(X.hp.Activated,function() simple("lowHp") end)
+connect(X.rotD.Activated,function() config.rot=math.clamp(config.rot-15,-90,90); updateUI(); persist() end)
+connect(X.rotU.Activated,function() config.rot=math.clamp(config.rot+15,-90,90); updateUI(); persist() end)
+connect(X.alD.Activated,function() stepAlpha(-.05) end)
+connect(X.alU.Activated,function() stepAlpha(.05) end)
+
+connect(V.mode.Activated,function() config.speedMode=config.speedMode%3+1; updateUI(); persist() end)
+connect(V.savePos.Activated,function() MV.savePos() end)
+connect(V.goPos.Activated,function() MV.gotoPos() end)
+connect(V.pd.Activated,function() MV.step(-1) end)
+connect(V.pu.Activated,function() MV.step(1) end)
+connect(V.go.Activated,function() MV.gotoPlayer() end)
+		connect(V.refreshP.Activated,function() MV.refreshPlayers(); updateUI() end)
+connect(V.resetAll.Activated,function() MV.resetAll() end)
+
+-- Salvar e carregar a configuração em JSON (workspace do executor)
+local CFG_FILE="CrosshairHub_Config.json"
+local function fileMsg(t,ok) X.fileMsg.Text=t; X.fileMsg.TextColor3=ok and GOOD or BAD end
+connect(X.saveFile.Activated,function()
+		if type(writefile)~="function" or type(readfile)~="function" then fileMsg("✗ writefile/readfile indisponíveis neste executor",false); return end
+		local t={}
+		for k in pairs(DEFAULTS) do t[k]=config[k] end
+		t._v="3.1"
+		local encoded=HttpService:JSONEncode(t)
+		local wrote,result=pcall(writefile,CFG_FILE,encoded)
+		local readOk,raw=pcall(readfile,CFG_FILE)
+		local ok=wrote and result~=false and readOk and raw==encoded
+		fileMsg(ok and ("✓ Salvo/verificado em workspace/"..CFG_FILE) or "✗ Falha ao salvar/verificar o arquivo",ok)
+end)
+connect(X.loadFile.Activated,function()
+	if not readfile then fileMsg("✗ readfile indisponível neste executor",false); return end
+	local ok,raw=pcall(readfile,CFG_FILE)
+	if not ok or type(raw)~="string" or raw=="" then fileMsg("✗ Arquivo não encontrado: salve primeiro",false); return end
+	local ok2,d=pcall(function() return HttpService:JSONDecode(raw) end)
+	if not ok2 or type(d)~="table" then fileMsg("✗ JSON inválido",false); return end
+		adopt(d)
+		presetIdx=0
+			applyStyle(); applyProfile(); applyGrade(config.grade); applyTheme(config.theme)
+			if config.resAuto and config.res<100 then applyRes(config.res) else restoreRes() end
+			SV.setAutoHub(config.autoReconnect)
+	updateUI(); clampHub(); persist()
+	fileMsg("✓ Configuração carregada",true)
+end)
+
+connect(V.copyJob.Activated,function() SV.copyJob() end)
+connect(V.copyJoin.Activated,function() SV.copyJoin() end)
+connect(V.copyGame.Activated,function() SV.copyGame() end)
+connect(V.copyPlace.Activated,function() SV.copyPlace() end)
+connect(V.copyReport.Activated,function() SV.copyReport() end)
+connect(V.hop.Activated,function() SV.hop("Asc",true) end)
+connect(V.small.Activated,function() SV.hop("Asc",false) end)
+connect(V.cleanRam.Activated,function() SV.cleanRam() end)
+connect(V.cleanJunk.Activated,function() SV.cleanJunk() end)
+connect(V.scan.Activated,function() SV.scan() end)
+connect(V.rejoinSame.Activated,function() SV.rejoinSame() end)
+connect(V.goXYZ.Activated,function() SV.tpXYZ(V.xyz.Text) end)
+connect(V.copyPos.Activated,function() SV.copyPos() end)
+connect(V.unload.Activated,function() shutdown:Fire() end)
+task.spawn(function()
+	while running do
+		task.wait(.5)
+			if settings.Visible then
+				if config.tab==3 then V.srv.Text=SV.info() end
+				if config.tab==6 then V.inspect.Text=SV.inspect() end
+				if config.tab==6 then V.updateSelf() end
+			end
+	end
+end)
+
+connect(V.lockTog.Activated,function()
+	config.lockBtn=not config.lockBtn
+	updateUI(); persist()
+end)
+connect(V.hotkey.Activated,function() simple("menuHotkey") end)
+connect(V.copyDiag.Activated,function()
+	SV.copyReport()
+	V.copyDiagMsg.Text=SV.msg
+end)
+
+-- Toque: dá o pulso na mira quando você toca na tela
+connect(UserInputService.InputBegan,function(input,processed)
+	if processed then return end
+	if input.KeyCode==Enum.KeyCode.F6 and config.menuHotkey then
+		setPanel(not (config.open and not config.compact))
+		return
+	end
+	local t=input.UserInputType
+	if t==Enum.UserInputType.MouseButton1 or t==Enum.UserInputType.Touch then pulse=1 end
+end)
+
+end -- fim do buildUI
+buildUI()
+
+-- Detecção de quem está na mira
+local aimParams=RaycastParams.new()
+aimParams.FilterType=Enum.RaycastFilterType.Exclude
+aimParams.IgnoreWater=true
+local function setAimFilter(char) aimParams.FilterDescendantsInstances=char and {char} or {} end
+setAimFilter(player.Character)
+connect(player.CharacterAdded,setAimFilter)
+
+local aimTimer=0
+local function updateAim(dt)
+	aimTimer+=dt
+	if aimTimer<(config.eco and .2 or .1) then return end
+	aimTimer=0; lastAimPlayer=nil; aimState.friend=false
+	if config.hidden or not config.interactive then return end
+	local cam=Workspace.CurrentCamera
+	if not cam then return end
+	local hit=Workspace:Raycast(cam.CFrame.Position,cam.CFrame.LookVector*400,aimParams)
+	if not hit then return end
+	local inst=hit.Instance
+	while inst and inst~=Workspace do
+		if inst:IsA("Model") then
+			local p=Players:GetPlayerFromCharacter(inst)
+			if p and p~=player then lastAimPlayer=p; aimState.friend=config.teamColor and p.Team~=nil and p.Team==player.Team; break end
+		end
+		inst=inst.Parent
+	end
+end
+
+-- Loop principal
+connect(RunService.RenderStepped,function(dt)
+	local cam=Workspace.CurrentCamera
+	local base=cam and math.clamp(math.min(cam.ViewportSize.Y/720,cam.ViewportSize.X/420),.65,1) or 1
+	holderScale.Scale=base*config.size
+	holder.Rotation=config.rot
+	hubScale.Scale=base*config.hubScale*1.08
+
+	updateStats(dt); updateAim(dt)
+	if pulse>0 then pulse=math.max(0,pulse-dt*4) end
+
+	local speed=0
+	local char=player.Character
+	local hum=config.lowHp and char and char:FindFirstChildOfClass("Humanoid")
+	aimState.hp=(hum and hum.Health>0 and hum.MaxHealth>0 and hum.Health/hum.MaxHealth<.3) or false
+	local root=char and char:FindFirstChild("HumanoidRootPart")
+	if root then
+		local v=root.AssemblyLinearVelocity
+		speed=Vector3.new(v.X,0,v.Z).Magnitude
+	end
+
+	local wantAim=(lastAimPlayer and config.interactive) and 1 or 0
+	aimAmount+=(wantAim-aimAmount)*math.min(dt*12,1)
+
+	if not config.hidden then
+		animateRig(rig,art,artScale,dt,speed,pulse,aimAmount,config.interactive)
+	end
+	-- a prévia só anima quando a aba MIRA está aberta
+	if previewRig and settings.Visible and config.tab==1 then
+		animateRig(previewRig,previewArt,previewScale,dt,speed,pulse,aimAmount,true)
+		previewScale.Scale=.85
+	end
+end)
+
+-- Limpeza ao fechar o hub
+local function cleanup()
+	if not running then return end
+	running=false
+	dirty=true; flush()          -- manda a última configuração antes de sair
+	pcall(MV.cleanup)
+	restoreGfx()
+		clearGrade()
+		if themeBlur then pcall(function() themeBlur:Destroy() end); themeBlur=nil end
+		if RES.modified then pcall(restoreRes) end
+	pcall(SV.cleanup)
+	for _,c in ipairs(connections) do c:Disconnect() end
+	table.clear(connections)
+end
+connect(shutdown.Event,function() cleanup(); gui:Destroy() end)
+connect(gui.Destroying,cleanup)
+if script and typeof(script)=="Instance" then
+	connect(script.Destroying,function() cleanup(); gui:Destroy() end)
+end
+
+-- Início
+applyStyle(); updateUI()
+
+task.spawn(function()
+		local revisionAtLoad=userConfigRevision
+		local raw=player:GetAttribute(ATTRIBUTE)
+	if type(raw)=="string" then
+		local ok,d=pcall(function() return HttpService:JSONDecode(raw) end)
+			if ok and userConfigRevision==revisionAtLoad then adopt(d) end
+	end
+	local lf=ReplicatedStorage:WaitForChild("CrosshairHubLoad",3)
+	local se=ReplicatedStorage:WaitForChild("CrosshairHubSave",3)
+	if lf and se and lf:IsA("RemoteFunction") and se:IsA("RemoteEvent") then
+		local ok,d=pcall(function() return lf:InvokeServer() end)
+			if ok and type(d)=="table" then
+				if userConfigRevision==revisionAtLoad then adopt(syncPayload(d)) end
+				lastSynced=syncPayload(d)
+				remoteSave=se
+				saveStatus=userConfigRevision==revisionAtLoad and "carregado ✓" or "local preservado; sincronização pendente"
+		end
+	end
+		local fd=readCfgFile()
+		if fd and fd.autoReconnect==true and userConfigRevision==revisionAtLoad then adopt(fd) end
+	if not running then return end
+	applyStyle()
+	if config.profile~=0 then applyProfile() end
+	applyGrade(config.grade or 1)
+	applyTheme(config.theme)
+	if config.resAuto and config.res<100 then applyRes(config.res) end
+	if config.autoReconnect then SV.setAutoHub(true) end
+	updateUI(); clampHub()
+end)
+end,function(e) return debug.traceback(tostring(e),2) end)
+
+if not __ok then
+	warn("[MiraLab] erro ao iniciar:\n"..tostring(__err))
+	pcall(function()
+		local pg=game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
+		local g=Instance.new("ScreenGui"); g.Name="CrosshairError"; g.ResetOnSpawn=false
+		g.IgnoreGuiInset=true; g.DisplayOrder=999; g.Parent=pg
+		local t=Instance.new("TextLabel")
+		t.Size=UDim2.new(1,-20,0,160); t.Position=UDim2.fromOffset(10,40)
+		t.BackgroundColor3=Color3.fromRGB(120,20,25); t.BackgroundTransparency=.1
+		t.TextColor3=Color3.new(1,1,1); t.Font=Enum.Font.Code; t.TextSize=13
+		t.TextWrapped=true; t.TextXAlignment=Enum.TextXAlignment.Left
+		t.TextYAlignment=Enum.TextYAlignment.Top
+		t.Text="MIRALAB - ERRO AO INICIAR:\n"..tostring(__err); t.Parent=g
+	end)
+	end
