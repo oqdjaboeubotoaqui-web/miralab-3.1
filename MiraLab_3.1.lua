@@ -905,10 +905,10 @@ end
 -- Motor de movimento e utilidades (speed, fly, noclip, shift lock, ESP...)
 MV=(function()
 	local M={on={},msg="Pronto",saved=nil,list={},idx=1,up=false,down=false}
-	local KEYS={"speed","fly","jump","grav","fov","noclip","ijump","ctp","antivoid","shiftlock","zoom","fullbright","nofog","esp","spec","antifling"}
+	local KEYS={"speed","fly","jump","grav","fov","noclip","ijump","ctp","antivoid","shiftlock","zoom","fullbright","nofog","espAll","esp","spec","antifling"}
 	for _,k in ipairs(KEYS) do M.on[k]=false end
 	local orig,ncSet,esp,espConns={},{},{},{}
-	local espPA,espPR,lastSafe
+	local lastSafe
 	local afSet,afLast,afFrame={},nil,0
 	local acc=0
 	local S={}
@@ -1141,58 +1141,69 @@ MV=(function()
 					pcall(function() if a.Density==v.applied[1] then a.Density=v.original[1] end end)
 					pcall(function() if a.Haze==v.applied[2] then a.Haze=v.original[2] end end)
 				end end
-				orig.fog=nil
-				if gfx.active and config.profile~=0 and applyProfile then applyProfile() end
+					orig.fog=nil
+					if gfx.active and config.profile~=0 and applyProfile then applyProfile() end
+				end
 			end
-		end
-			-- ESP limitado ao jogador atualmente selecionado na lista da aba PLAYER.
-		local espTarget,espToken=nil,0
-		local function espRem(p)
-			local e=esp[p]
-			if e then
-				pcall(function() e.hl:Destroy() end); pcall(function() e.bb:Destroy() end)
-				esp[p]=nil
+			-- ESP geral e ESP individual usam as mesmas instâncias, evitando duplicar destaque se ambos estiverem ativos.
+			local espToken=0
+			local function espRem(p)
+				local e=esp[p]
+				if e then
+					pcall(function() e.hl:Destroy() end); pcall(function() e.bb:Destroy() end)
+					esp[p]=nil
+				end
 			end
-		end
-		local function clearSelectedESP()
-			espToken+=1
-			for p,c in pairs(espConns) do c:Disconnect(); espConns[p]=nil end
-			for p in pairs(esp) do espRem(p) end
-			espTarget=nil
-		end
-		local function espBuild(p,char,token)
-			if p==player or not char or not M.on.esp or token~=espToken or p~=M.list[M.idx] then return end
-			espRem(p)
-			local head=char:FindFirstChild("Head") or char:WaitForChild("Head",3)
-			if not head or not M.on.esp or token~=espToken or p~=M.list[M.idx] or p.Character~=char then return end
-			local col=p.Team and p.TeamColor.Color or Color3.fromRGB(255,70,70)
-			local hl=Instance.new("Highlight")
-			hl.FillColor=col; hl.OutlineColor=WHITE; hl.FillTransparency=.7
-			hl.DepthMode=Enum.HighlightDepthMode.AlwaysOnTop; hl.Parent=char
-			local bb=Instance.new("BillboardGui")
-			bb.Adornee=head; bb.AlwaysOnTop=true; bb.Size=UDim2.fromOffset(140,18)
-			bb.StudsOffset=Vector3.new(0,2.4,0); bb.Parent=head
-			local tl=Instance.new("TextLabel")
-			tl.Size=UDim2.fromScale(1,1); tl.BackgroundTransparency=1; tl.Font=Enum.Font.GothamBold
-			tl.TextSize=12; tl.TextColor3=col; tl.TextStrokeTransparency=0; tl.Text=p.DisplayName; tl.Parent=bb
-			esp[p]={hl=hl,bb=bb,label=tl,head=head}
-		end
-		local function selectESPTarget()
-			if not M.on.esp then clearSelectedESP(); return end
-			local p=M.list[M.idx]
-			if p==espTarget and p then return end
-			clearSelectedESP()
-			if not p or p==player then return end
-			espTarget=p
-			local token=espToken
-			espConns[p]=p.CharacterAdded:Connect(function(char) task.spawn(espBuild,p,char,token) end)
-			if p.Character then task.spawn(espBuild,p,p.Character,token) end
-		end
-		function S.esp(on)
-			M.on.esp=on
-			clearSelectedESP()
-			if on then selectESPTarget() end
-		end
+			local function espWanted(p)
+				return p~=player and (M.on.espAll or (M.on.esp and p==M.list[M.idx]))
+			end
+			local function espBuild(p,char,token)
+				if p==player or not char or not espWanted(p) or token~=espToken then return end
+				local current=esp[p]
+				if current and current.head and current.head.Parent and current.head:IsDescendantOf(char) then return end
+				espRem(p)
+				local head=char:FindFirstChild("Head") or char:WaitForChild("Head",3)
+				if not head or not espWanted(p) or token~=espToken or p.Character~=char then return end
+				local col=p.Team and p.TeamColor.Color or Color3.fromRGB(255,70,70)
+				local hl=Instance.new("Highlight")
+				hl.FillColor=col; hl.OutlineColor=WHITE; hl.FillTransparency=.7
+				hl.DepthMode=Enum.HighlightDepthMode.AlwaysOnTop; hl.Parent=char
+				local bb=Instance.new("BillboardGui")
+				bb.Adornee=head; bb.AlwaysOnTop=true; bb.Size=UDim2.fromOffset(140,18)
+				bb.StudsOffset=Vector3.new(0,2.4,0); bb.Parent=head
+				local tl=Instance.new("TextLabel")
+				tl.Size=UDim2.fromScale(1,1); tl.BackgroundTransparency=1; tl.Font=Enum.Font.GothamBold
+				tl.TextSize=12; tl.TextColor3=col; tl.TextStrokeTransparency=0; tl.Text=p.DisplayName; tl.Parent=bb
+				esp[p]={hl=hl,bb=bb,label=tl,head=head}
+			end
+			local function espAttach(p)
+				if not espWanted(p) then return end
+				if not espConns[p] then
+					espConns[p]=p.CharacterAdded:Connect(function(char)
+						local token=espToken
+						task.spawn(espBuild,p,char,token)
+					end)
+				end
+				if p.Character then task.spawn(espBuild,p,p.Character,espToken) end
+			end
+			local function updateESP()
+				espToken+=1
+				for p,c in pairs(espConns) do
+					if not espWanted(p) or p.Parent~=Players then c:Disconnect(); espConns[p]=nil end
+				end
+				for p in pairs(esp) do
+					if not espWanted(p) or p.Parent~=Players then espRem(p) end
+				end
+				for _,p in ipairs(Players:GetPlayers()) do if espWanted(p) then espAttach(p) end end
+			end
+			function S.esp(on)
+				M.on.esp=on
+				updateESP()
+			end
+			function S.espAll(on)
+				M.on.espAll=on
+				updateESP()
+			end
 
 		-- Jogadores e posições salvas
 		function M.refreshPlayers()
@@ -1200,10 +1211,10 @@ MV=(function()
 			local oldIndex=M.idx
 			table.clear(M.list)
 			for _,p in ipairs(Players:GetPlayers()) do if p~=player then M.list[#M.list+1]=p end end
-			table.sort(M.list,function(a,b) return a.Name:lower()<b.Name:lower() end)
-			local kept=cur and table.find(M.list,cur)
-			M.idx=math.clamp(kept or oldIndex,1,math.max(#M.list,1))
-			if M.on.esp then selectESPTarget() end
+				table.sort(M.list,function(a,b) return a.Name:lower()<b.Name:lower() end)
+				local kept=cur and table.find(M.list,cur)
+				M.idx=math.clamp(kept or oldIndex,1,math.max(#M.list,1))
+				if M.on.esp or M.on.espAll then updateESP() end
 		end
 	function M.playerLabel()
 		local p=M.list[M.idx]
@@ -1241,11 +1252,11 @@ MV=(function()
 			end
 		end
 		function M.step(d)
-			if #M.list==0 then return end
-			M.idx=(M.idx-1+d)%#M.list+1
-			if M.on.spec then S.spec(true) end
-			if M.on.esp then selectESPTarget() end
-			refresh()
+				if #M.list==0 then return end
+				M.idx=(M.idx-1+d)%#M.list+1
+				if M.on.spec then S.spec(true) end
+				if M.on.esp or M.on.espAll then updateESP() end
+				refresh()
 		end
 	function M.gotoPlayer()
 		local p=M.list[M.idx]
@@ -1353,11 +1364,11 @@ MV=(function()
 				say("Anti-void: voltou ao último chão")
 			end
 		end
-		acc+=dt
-		if acc>=.5 then
-			acc=0
-			if M.on.esp then
-				for p,e in pairs(esp) do
+			acc+=dt
+			if acc>=.5 then
+				acc=0
+				if M.on.esp or M.on.espAll then
+					for p,e in pairs(esp) do
 					if e.head and e.head.Parent then
 						e.label.Text=string.format("%s [%dm]",p.DisplayName,math.floor((e.head.Position-r.Position).Magnitude))
 					end
@@ -2116,7 +2127,7 @@ V.pd,V.pl,V.pu=stepper(P6,456,"")
 V.go=btn(P6,"IR ATÉ",8,486,92,26,10)
 mvToggle(P6,"spec","OBSERVAR",104,486,92)
 V.refreshP=btn(P6,"ATUALIZAR",200,486,92,26,10)
-mvToggle(P6,"esp","ESP SELEC.",8,516,140)
+mvToggle(P6,"espAll","ESP TODOS",8,516,140); mvToggle(P6,"esp","ESP SELEC.",152,516,140)
 V.inspect=infoLabel(P6,8,546,284,50)
 secLabel(P6,"COORDENADAS",600)
 V.xyz=Instance.new("TextBox")
