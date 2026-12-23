@@ -1,7 +1,4 @@
---@ArceusMetadata:OnAmITwnMCUUXjByOwNfMHZAY1BhURFhMiECfH4TWlFQAUEaZ0BDRQcQPF1nCgl+REMJRnBlT018GWcrJAQTKFpKERIkVhU3OyYyMDd9bQdTcmdmQAViZ0NtRjJBBDE5NRFzMFdRHgADUgJpVgRTA1oRX3QFDSkQTwARdndWVjFGIDwAAVh+SUEEBGlLAHFnen15cTo6Vw0ncmlWFCl4WCcFJVsFKz8zVmtxE1gFGgJcGigQU1cWCxpXZwoJeEpADEN0Y0lNOQ==
--- MiraLab 3.1 — cópia local revisada; alterações não publicadas.
--- Créditos: Cue, Claude (Anthropic) e Qwen (Alibaba), que ajudaram a montar este hub.
--- Se der erro na hora de iniciar, ele aparece na tela numa caixa vermelha (e também no Output).
+local CREDITS = {"Dev"}
 local __ok,__err=xpcall(function()
 local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
@@ -18,7 +15,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 
-local ATTRIBUTE = "CrosshairPackV4" -- mantido para compatibilidade com dados salvos
+local ATTRIBUTE = "CrosshairPackV4"                                                 
 local PALETTE = {
 	{name="Branco",color=Color3.fromRGB(245,247,255)},
 	{name="Vermelho",color=Color3.fromRGB(255,60,60)},
@@ -45,36 +42,37 @@ local VISOR=Color3.fromRGB(155,220,240)
 local AMBER=Color3.fromRGB(255,178,36)
 local STRIP=Color3.fromRGB(60,125,190)
 local THEMES={
-{name="Azul Claro",dark=Color3.fromRGB(30,62,100),blue=Color3.fromRGB(86,170,240),green=Color3.fromRGB(70,205,235),strip=Color3.fromRGB(60,125,190)},
-{name="Padrão",dark=Color3.fromRGB(25,28,36),blue=Color3.fromRGB(60,80,150),green=Color3.fromRGB(30,155,110),strip=Color3.fromRGB(45,60,110)},
-{name="Sangue",dark=Color3.fromRGB(24,9,11),blue=Color3.fromRGB(135,14,24),green=Color3.fromRGB(190,24,34),strip=Color3.fromRGB(78,8,14)},
-{name="Vidro Fosco",dark=Color3.fromRGB(28,42,58),blue=Color3.fromRGB(67,151,190),green=Color3.fromRGB(70,190,190),strip=Color3.fromRGB(57,105,135),font=Enum.Font.GothamMedium,corner=14,glass=true},
-{name="WhatsApp",dark=Color3.fromRGB(24,42,36),blue=Color3.fromRGB(37,211,102),green=Color3.fromRGB(0,168,132),strip=Color3.fromRGB(7,94,84),font=Enum.Font.Roboto,corner=16},
-{name="Lavanda",dark=Color3.fromRGB(35,27,53),blue=Color3.fromRGB(143,105,212),green=Color3.fromRGB(180,130,235),strip=Color3.fromRGB(83,62,128),font=Enum.Font.GothamMedium,corner=12},
+	{name="Azul Claro",dark=Color3.fromRGB(22,29,43),blue=Color3.fromRGB(83,156,255),green=Color3.fromRGB(42,199,145),strip=Color3.fromRGB(30,45,67),text=Color3.fromRGB(242,246,255),muted=Color3.fromRGB(163,177,198),track=Color3.fromRGB(44,54,72),border=Color3.fromRGB(81,100,129),knob=Color3.fromRGB(248,250,255),bad=Color3.fromRGB(255,91,105),font=Enum.Font.GothamBold,corner=12,fontScale=1.02},
+	{name="Padrão",dark=Color3.fromRGB(25,30,40),blue=Color3.fromRGB(92,116,232),green=Color3.fromRGB(45,190,138),strip=Color3.fromRGB(38,47,63),text=Color3.fromRGB(243,245,250),muted=Color3.fromRGB(166,176,194),track=Color3.fromRGB(49,57,73),border=Color3.fromRGB(83,96,121),knob=Color3.fromRGB(250,251,255),bad=Color3.fromRGB(255,99,110),font=Enum.Font.GothamBold,corner=12,fontScale=1},
+	{name="Sangue",dark=Color3.fromRGB(29,15,20),blue=Color3.fromRGB(218,63,78),green=Color3.fromRGB(231,82,96),strip=Color3.fromRGB(69,26,34),text=Color3.fromRGB(255,242,244),muted=Color3.fromRGB(206,166,172),track=Color3.fromRGB(67,39,45),border=Color3.fromRGB(123,57,67),knob=Color3.fromRGB(255,247,248),bad=Color3.fromRGB(255,118,126),font=Enum.Font.GothamBold,corner=12,fontScale=1},
+	{name="Vidro Fosco",dark=Color3.fromRGB(25,39,54),blue=Color3.fromRGB(85,177,220),green=Color3.fromRGB(62,204,195),strip=Color3.fromRGB(42,72,95),text=Color3.fromRGB(235,247,255),muted=Color3.fromRGB(168,199,215),track=Color3.fromRGB(49,70,86),border=Color3.fromRGB(112,167,190),knob=Color3.fromRGB(245,252,255),bad=Color3.fromRGB(255,110,125),font=Enum.Font.GothamMedium,corner=14,fontScale=1.02,glass=true},
+	{name="WhatsApp",dark=Color3.fromRGB(18,37,32),blue=Color3.fromRGB(37,211,102),green=Color3.fromRGB(0,168,132),strip=Color3.fromRGB(15,77,63),text=Color3.fromRGB(239,250,244),muted=Color3.fromRGB(160,198,179),track=Color3.fromRGB(40,68,56),border=Color3.fromRGB(74,135,112),knob=Color3.fromRGB(246,255,249),bad=Color3.fromRGB(255,112,112),font=Enum.Font.Roboto,corner=14,fontScale=1},
+	{name="Lavanda",dark=Color3.fromRGB(31,24,48),blue=Color3.fromRGB(157,126,255),green=Color3.fromRGB(190,139,255),strip=Color3.fromRGB(70,54,105),text=Color3.fromRGB(248,244,255),muted=Color3.fromRGB(190,178,215),track=Color3.fromRGB(57,48,78),border=Color3.fromRGB(109,92,148),knob=Color3.fromRGB(255,251,255),bad=Color3.fromRGB(255,112,140),font=Enum.Font.GothamMedium,corner=14,fontScale=1.02},
 }
+local UITheme=THEMES[1]
 
 local DEFAULTS = {
-	-- mira
+	       
 	style=1,color=1,targetColor=2,size=1,alpha=1,gap=0,
 	outline=true,dot=false,rainbow=false,anim=true,interactive=true,hidden=false,
-	-- posição e estado do painel
+	                             
 	open=true,compact=false,edit=false,tab=1,hubX=12,hubY=70,hubScale=1,
-	-- opções de gráficos e desempenho
+	                                  
 	profile=0,quality=5,savedQuality=false,
 	stripParticles=true,stripShadows=true,stripEffects=true,stripWater=true,
 	eco=false,autoPerf=false,netSaver=true,
-	-- filtro de cor (o hub cria o próprio efeito de correção de cor)
+	                                                                 
 	grade=1,
-	-- resolução, tema e outros extras
+	                                  
 	res=100,resAuto=false,theme=1,themeVersion=2,hubAlpha=.15,rot=0,teamColor=true,lowHp=true,slot1="",slot2="",slot3="",slot4="",
-	-- valores dos sliders de movimento e do shift lock
+	                                                   
 	speedVal=70,speedMode=1,flyVal=90,jumpVal=100,gravVal=80,fovVal=95,
 	lockBtn=false,menuHotkey=true,
 	autoReconnect=false,
 }
 local config = table.clone(DEFAULTS)
 
--- se o hub já estava aberto, fecha o antigo antes de criar o novo
+                                                                  
 local previous = playerGui:FindFirstChild("CrosshairUI")
 if previous then
 	local s = previous:FindFirstChild("Shutdown")
@@ -97,7 +95,189 @@ local function connect(sig, cb)
 	local c = sig:Connect(cb); table.insert(connections, c); return c
 end
 
--- Peças que formam a mira e as funções que desenham cada uma
+local UIFX={pageStates=setmetatable({},{__mode="k"}),errorStates=setmetatable({},{__mode="k"}),observedErrors=setmetatable({},{__mode="k"})}
+function UIFX.press(button)
+	local scale=Instance.new("UIScale")
+	scale.Name="FeedbackScale"; scale.Scale=1; scale.Parent=button
+	local activeTween,pressed=nil,false
+	local function setScale(value)
+		if activeTween then activeTween:Cancel() end
+		activeTween=TweenService:Create(scale,TweenInfo.new(.1,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{Scale=value})
+		activeTween:Play()
+	end
+	connect(button.InputBegan,function(input)
+		if input.UserInputType==Enum.UserInputType.MouseButton1 or input.UserInputType==Enum.UserInputType.Touch then
+			pressed=true; setScale(.95)
+		end
+	end)
+	connect(button.InputEnded,function(input)
+		if input.UserInputType==Enum.UserInputType.MouseButton1 or input.UserInputType==Enum.UserInputType.Touch then
+			pressed=false; setScale(1)
+		end
+	end)
+	connect(button.MouseLeave,function()
+		if pressed then pressed=false; setScale(1) end
+	end)
+end
+function UIFX.switch(button,text)
+	button.Text=""; button.TextXAlignment=Enum.TextXAlignment.Left; button.AutoButtonColor=false
+	local label=Instance.new("TextLabel")
+	label.Name="SwitchLabel"; label.Position=UDim2.fromOffset(9,0); label.Size=UDim2.new(1,-52,1,0)
+	label.BackgroundTransparency=1; label.Font=UITheme.font or Enum.Font.GothamBold; label.TextSize=button.TextSize
+	label.TextColor3=UITheme.text; label.TextXAlignment=Enum.TextXAlignment.Left; label.TextTruncate=Enum.TextTruncate.AtEnd
+	label.Text=text; label:SetAttribute("MiraThemeRole","text"); label.Parent=button
+	local track=Instance.new("Frame")
+	track.Name="SwitchTrack"; track.AnchorPoint=Vector2.new(1,.5); track.Position=UDim2.new(1,-7,.5,0)
+	track.Size=UDim2.fromOffset(36,18); track.BackgroundColor3=UITheme.track; track.BorderSizePixel=0
+	track:SetAttribute("MiraThemeRole","switchTrack"); track.Parent=button
+	local trackCorner=Instance.new("UICorner"); trackCorner.CornerRadius=UDim.new(1,0); trackCorner.Parent=track
+	local trackStroke=Instance.new("UIStroke"); trackStroke.Color=UITheme.border; trackStroke.Transparency=.45
+	trackStroke.Thickness=1; trackStroke:SetAttribute("MiraThemeRole","border"); trackStroke.Parent=track
+	local knob=Instance.new("Frame")
+	knob.Name="SwitchKnob"; knob.AnchorPoint=Vector2.new(.5,.5); knob.Position=UDim2.new(0,8,.5,0)
+	knob.Size=UDim2.fromOffset(12,12); knob.BackgroundColor3=UITheme.knob; knob.BorderSizePixel=0
+	knob:SetAttribute("MiraThemeRole","switchKnob"); knob.Parent=track
+	local knobCorner=Instance.new("UICorner"); knobCorner.CornerRadius=UDim.new(1,0); knobCorner.Parent=knob
+	local switch={track=track,knob=knob,state=nil}
+	function switch:set(on,instant)
+		on=on==true
+		if self.state==on then return end
+		self.state=on
+		local trackColor=on and UITheme.green or UITheme.track
+		local knobPosition=on and UDim2.new(1,-8,.5,0) or UDim2.new(0,8,.5,0)
+		if instant then
+			track.BackgroundColor3=trackColor; knob.Position=knobPosition
+		else
+			local info=TweenInfo.new(.16,Enum.EasingStyle.Quad,Enum.EasingDirection.Out)
+			TweenService:Create(track,info,{BackgroundColor3=trackColor}):Play()
+			TweenService:Create(knob,info,{Position=knobPosition}):Play()
+		end
+	end
+	return switch
+end
+function UIFX.transitionPages(pages,host,target,animate)
+	local state=UIFX.pageStates[host]
+	if not state then state={current=nil,token=0,tweens={},restores={}}; UIFX.pageStates[host]=state end
+	if state.current==target then return end
+	local previous=state.current
+	state.token+=1
+	local token=state.token
+	for _,restore in ipairs(state.restores) do pcall(restore) end
+	state.restores={}
+	for _,tween in ipairs(state.tweens) do pcall(function() tween:Cancel() end) end
+	state.tweens={}
+	local base=UDim2.fromOffset(0,36)
+	local newPage=pages[target]
+	if not newPage then return end
+	if not previous or not animate or not pages[previous] or not pages[previous].Visible then
+		for index,page in ipairs(pages) do page.Visible=index==target; page.Position=base end
+		state.current=target
+		return
+	end
+	local oldPage=pages[previous]
+	for index,page in ipairs(pages) do
+		if index~=previous and index~=target then page.Visible=false; page.Position=base end
+	end
+	local direction=target>previous and 1 or -1
+	local offset=direction*30
+	oldPage.Visible=true; oldPage.Position=base
+	newPage.Visible=true; newPage.Position=UDim2.fromOffset(offset,36)
+	local info=TweenInfo.new(.2,Enum.EasingStyle.Quart,Enum.EasingDirection.Out)
+	local function fadePage(page,fadeIn)
+		local saved={}
+		local function capture(object,property)
+			local value=object[property]
+			table.insert(saved,{object=object,property=property,value=value})
+			if fadeIn then object[property]=1 end
+			local goal=fadeIn and value or 1
+			if value~=goal then
+				local tween=TweenService:Create(object,info,{[property]=goal})
+				table.insert(state.tweens,tween); tween:Play()
+			end
+		end
+		local function collect(object)
+			if object:IsA("GuiObject") then
+				capture(object,"BackgroundTransparency")
+				if object:IsA("TextLabel") or object:IsA("TextButton") or object:IsA("TextBox") then capture(object,"TextTransparency") end
+				if object:IsA("ImageLabel") or object:IsA("ImageButton") then capture(object,"ImageTransparency") end
+			elseif object:IsA("UIStroke") then
+				capture(object,"Transparency")
+			end
+		end
+		collect(page)
+		for _,object in ipairs(page:GetDescendants()) do collect(object) end
+		local restored=false
+		return function()
+			if restored then return end
+			restored=true
+			for _,entry in ipairs(saved) do
+				if entry.object.Parent then pcall(function() entry.object[entry.property]=entry.value end) end
+			end
+		end
+	end
+	state.restores={fadePage(oldPage,false),fadePage(newPage,true)}
+	local outTween=TweenService:Create(oldPage,info,{Position=UDim2.fromOffset(-offset,36)})
+	local inTween=TweenService:Create(newPage,info,{Position=base})
+	table.insert(state.tweens,outTween); table.insert(state.tweens,inTween); state.current=target
+	outTween:Play(); inTween:Play()
+	task.delay(.22,function()
+		if state.token==token then
+			for _,restore in ipairs(state.restores) do pcall(restore) end
+			state.restores={}; oldPage.Visible=false; oldPage.Position=base; newPage.Position=base; state.tweens={}
+		end
+	end)
+end
+function UIFX.isError(message)
+	local text=tostring(message or ""):lower()
+	return text:find("✗",1,true) or text:find("erro",1,true) or text:find("falha",1,true)
+		or text:find("inválid",1,true) or text:find("indispon",1,true) or text:find("não foi possível",1,true)
+end
+function UIFX.shakeError(target)
+	if not target or not target.Parent then return end
+	local state=UIFX.errorStates[target]
+	if not state then
+		local stroke=target:FindFirstChildOfClass("UIStroke")
+		local created=false
+		if not stroke then
+			stroke=Instance.new("UIStroke"); stroke.Name="FeedbackErrorStroke"; stroke.Parent=target
+			stroke.Color=UITheme.border; stroke.Transparency=1; stroke.Thickness=1
+			stroke:SetAttribute("MiraThemeRole","border"); created=true
+		end
+		state={token=0,basePosition=target.Position,stroke=stroke,created=created,color=stroke.Color,transparency=stroke.Transparency,thickness=stroke.Thickness,active=false}
+		UIFX.errorStates[target]=state
+	end
+	if not state.active then
+		state.basePosition=target.Position; state.color=state.stroke.Color
+		state.transparency=state.stroke.Transparency; state.thickness=state.stroke.Thickness
+	end
+	state.active=true; state.token+=1
+	local token=state.token; local stroke=state.stroke
+	stroke.Color=UITheme.bad or BAD; stroke.Transparency=.02; stroke.Thickness=2
+	task.spawn(function()
+		for _,offset in ipairs({-5,5,-4,4,-2,2,0}) do
+			if not target.Parent or state.token~=token then return end
+			local base=state.basePosition
+			local position=UDim2.new(base.X.Scale,base.X.Offset+offset,base.Y.Scale,base.Y.Offset)
+			local tween=TweenService:Create(target,TweenInfo.new(.03,Enum.EasingStyle.Quad,Enum.EasingDirection.InOut),{Position=position})
+			tween:Play(); task.wait(.03)
+		end
+		if target.Parent and state.token==token then
+			target.Position=state.basePosition
+			local restore=TweenService:Create(stroke,TweenInfo.new(.22,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),
+				{Color=state.color,Transparency=state.transparency,Thickness=state.thickness})
+			restore:Play(); state.active=false
+		end
+	end)
+end
+function UIFX.observeError(target,message)
+	local text=tostring(message or "")
+	local previous=UIFX.observedErrors[target]
+	if previous==text then return end
+	UIFX.observedErrors[target]=text
+	if UIFX.isError(text) then UIFX.shakeError(target) end
+end
+
+                                                             
 local function newRig()
 	return {movers={},growers={},tint={},outlines={},spin=nil,among=nil,stick=nil,compass=nil,
 		idle=0,sit=0,phase=0,spread=0,lastTotal=-1}
@@ -165,7 +345,7 @@ local function cross(rig,p,c,gap,len,th,skipTop)
 	mv(rig,addLine(rig,p,c,len,th,gap+h,0),1,0)
 end
 
--- Estilos de mira disponíveis (inclui os clássicos e o Among Us)
+                                                                 
 local STYLES = {
 {name="Cruz",build=function(r,p,c) cross(r,p,c,6,10,2,false) end},
 {name="Ponto",build=function(r,p,c) addDot(r,p,c,5) end},
@@ -199,7 +379,7 @@ end},
 end},
 {name="Among Us",build=function(r,p,c)
 	addRound(r,p,c,5,10,-9,1,2)
-	r.tint[#r.tint].dark=true -- a mochila sempre fica mais escura, mesmo trocando a cor
+	r.tint[#r.tint].dark=true                                                           
 	local body=addRound(r,p,c,14,17,0,-1,6)
 	local lL=addRound(r,p,c,5,5,-3.5,9,2)
 	local lR=addRound(r,p,c,5,5,3.5,9,2)
@@ -220,7 +400,7 @@ end},
 
 }
 
--- Combinações prontas de mira (estilo, cor, tamanho...)
+                                                        
 local CROSS_PRESETS = {
 	{name="Competitiva",style=1,color=3,targetColor=2,size=.9,alpha=1,gap=1,outline=true,dot=false,rainbow=false,interactive=true,anim=true},
 	{name="Minimalista",style=2,color=1,targetColor=2,size=1,alpha=.9,gap=0,outline=true,dot=false,rainbow=false,interactive=false,anim=false},
@@ -232,7 +412,7 @@ local CROSS_PRESETS = {
 }
 local presetIdx=0
 
--- A mira fica presa numa caixinha no centro da tela, pra não escapar pros lados
+                                                                                
 local holder=Instance.new("Frame")
 holder.Name="CrosshairHolder"; holder.AnchorPoint=Vector2.new(.5,.5)
 holder.Position=UDim2.fromScale(.5,.5); holder.Size=UDim2.fromOffset(0,0)
@@ -267,8 +447,8 @@ local function applyStyle()
 	holder.Visible=not config.hidden
 end
 
--- Animação das miras
--- Só mexe nas propriedades quando algo realmente mudou: pesa menos por frame e gera menos lixo.
+                     
+                                                                                                
 local function applyTint(r,col)
 	local alpha,outline=config.alpha,config.outline
 	if r.lastCol==col and r.lastAlpha==alpha and r.lastOutline==outline then return end
@@ -362,10 +542,10 @@ local function animateRig(r,a,sc,dt,speed,pulseV,aim,interactive)
 	end
 end
 
--- Estado da mira quando ela está apontando pra alguém
+                                                      
 local lastAimPlayer = nil
 
--- Perfis gráficos (de OFF até BATATA)
+                                      
 local gfx={active=false,snap=nil,created={},conns={},count=0,token=0,scanning=false,P=nil}
 
 local PARTICLES={ParticleEmitter=true,Trail=true,Beam=true,Smoke=true,Fire=true,Sparkles=true}
@@ -389,7 +569,7 @@ local PROFILES={
 local PROFILE_COUNT=#PROFILES
 local AUTO_NEXT={[0]=4,[3]=2,[2]=4,[1]=6,[4]=5,[5]=6}
 
--- Filtros de cor. O hub usa um único efeito de correção de cor pra tudo.
+                                                                         
 local GRADES = {
 	{ Name = "Nenhuma" },
 	{ Name = "Cinema", Contrast = 0.18, Saturation = 0.2, Brightness = 0.01, Tint = Color3.fromRGB(255, 246, 236) },
@@ -401,7 +581,7 @@ local GRADES = {
 		{ Name = "Âmbar", Contrast = 0.12, Saturation = 0.22, Brightness = 0.01, Tint = Color3.fromRGB(255, 214, 165) },
 		{ Name = "Maré", Contrast = 0.16, Saturation = 0.12, Brightness = 0.01, Tint = Color3.fromRGB(180, 225, 245) },
 }
-local gradeCC -- o efeito de cor que o próprio hub criou
+local gradeCC                                           
 
 local function clearGrade()
 	if gradeCC then
@@ -430,7 +610,7 @@ local function applyGrade(i)
 	gradeCC.TintColor = g.Tint
 end
 
--- Guarda o valor original de cada propriedade (só na primeira vez). Devolve true se acabou de guardar.
+                                                                                                       
 local function snap(obj,prop)
 	local s=gfx.snap
 	if not s then return false end
@@ -483,8 +663,8 @@ local function handleObject(obj)
 	end
 end
 
--- Varre o mapa sem montar uma lista gigante e em pedacinhos de ~4ms por frame, pra não travar.
--- O token cancela varreduras antigas quando você troca de perfil (evita scan duplicado).
+                                                                                               
+                                                                                         
 local function scanTree(root,token)
 	local stack={root}
 	local n,t0=0,os.clock()
@@ -580,7 +760,7 @@ local function restoreGfx()
 end
 
 local function ensureEffect(class,props)
-	if Lighting:FindFirstChildOfClass(class) then return end -- respeita o que o jogo já tem
+	if Lighting:FindFirstChildOfClass(class) then return end                                
 	local ok,obj=pcall(function()
 		local e=Instance.new(class)
 		for k,v in pairs(props) do e[k]=v end
@@ -672,7 +852,7 @@ applyProfile=function()
 	end)
 end
 
--- Vacuum: apaga as explosões que sobraram no mapa
+                                                  
 local AL={}
 function AL.vacuumOnce()
 	local n=0
@@ -682,8 +862,8 @@ function AL.vacuumOnce()
 	return n
 end
 
--- Resolução
--- O Roblox não tem API oficial pra mudar a resolução, então usamos uma FFlag (DFIntMaxFrameBufferSize) pelo executor.
+            
+                                                                                                                      
 local RES={presets={10,25,50,75,90,100},ok=nil,msg="Pronto",orig=nil,readAttempted=false,modified=false}
 local RES_FLAG="DFIntMaxFrameBufferSize"
 
@@ -762,7 +942,7 @@ end
 local remoteSave,saveStatus,saveQueued,dirty,lastSynced=nil,"local",false,false,nil
 local userConfigRevision,retryCount=0,0
 local flush,scheduleSave
--- A configuração JSON é salva na pasta workspace do executor.
+                                                              
 local CFG_FILE="CrosshairHub_Config.json"
 local function saveCfgFile()
 	if type(writefile)~="function" or type(readfile)~="function" then return false end
@@ -867,7 +1047,7 @@ end
 local function adopt(data)
 	if type(data)~="table" then return end
 	if data.antilag==true and data.profile==nil then data.profile=1 end
-	-- Migra uma única vez os índices antigos após remover o tema Papel.
+	                                                                    
 	local themeVersion=tonumber(data.themeVersion) or 1
 	if themeVersion<2 and type(data.theme)=="number" then
 		local oldTheme=math.floor(data.theme)
@@ -902,7 +1082,7 @@ local function adopt(data)
 	config.edit=false
 end
 
--- Motor de movimento e utilidades (speed, fly, noclip, shift lock, ESP...)
+                                                                           
 MV=(function()
 	local M={on={},msg="Pronto",saved=nil,list={},idx=1,up=false,down=false}
 	local KEYS={"speed","fly","jump","grav","fov","noclip","ijump","ctp","antivoid","shiftlock","zoom","fullbright","nofog","espAll","esp","spec","antifling"}
@@ -923,15 +1103,16 @@ MV=(function()
 	local function say(t) M.msg=t; refresh() end
 
 
-	-- Shift lock: o personagem olha pra onde a câmera aponta, com a câmera sobre o ombro.
-	-- Tem um botão flutuante opcional (toque liga/desliga, arrastar muda de lugar).
+	                                                                                      
+	                                                                                
 	local LOCK_OFFSET=Vector3.new(1.75,.25,0)
 	local lockBtn=Instance.new("TextButton")
 	lockBtn.Name="ShiftLockButton"; lockBtn.Size=UDim2.fromOffset(56,56)
 	lockBtn.BackgroundTransparency=.1; lockBtn.TextSize=26; lockBtn.Font=Enum.Font.GothamBold
-	lockBtn.TextColor3=WHITE; lockBtn.AutoButtonColor=false; lockBtn.Text="🔓"
-	lockBtn.ZIndex=20; lockBtn.Visible=false; lockBtn.Parent=gui
-	do
+		lockBtn.TextColor3=WHITE; lockBtn.AutoButtonColor=false; lockBtn.Text="🔓"
+		lockBtn.ZIndex=20; lockBtn.Visible=false; lockBtn.Parent=gui
+		UIFX.press(lockBtn)
+		do
 		local c=Instance.new("UICorner"); c.CornerRadius=UDim.new(1,0); c.Parent=lockBtn
 		local st=Instance.new("UIStroke"); st.Color=WHITE; st.Transparency=.6; st.Thickness=1.5; st.Parent=lockBtn
 	end
@@ -999,12 +1180,12 @@ MV=(function()
 		if UserInputService.MouseEnabled and UserInputService.MouseBehavior~=Enum.MouseBehavior.LockCenter then
 			UserInputService.MouseBehavior=Enum.MouseBehavior.LockCenter
 		end
-		if h.SeatPart then return end -- sentado: não gira o personagem
+		if h.SeatPart then return end                                  
 		local look=cam.CFrame.LookVector
 		local flat=Vector3.new(look.X,0,look.Z)
 		if flat.Magnitude>.01 then r.CFrame=CFrame.lookAt(r.Position,r.Position+flat) end
 	end)
-	-- toque no botão liga/desliga; arrastando ele só muda de lugar
+	                                                               
 	local lockDrag
 	connect(lockBtn.InputBegan,function(input)
 		if input.UserInputType==Enum.UserInputType.Touch or input.UserInputType==Enum.UserInputType.MouseButton1 then
@@ -1034,7 +1215,7 @@ MV=(function()
 		end
 	end)
 
-	-- Liga e desliga cada função
+	                             
 	function S.speed(on) M.on.speed=on end
 		function S.fly(on)
 			M.on.fly=on
@@ -1145,7 +1326,7 @@ MV=(function()
 					if gfx.active and config.profile~=0 and applyProfile then applyProfile() end
 				end
 			end
-			-- ESP geral e ESP individual usam as mesmas instâncias, evitando duplicar destaque se ambos estiverem ativos.
+			                                                                                                              
 			local espToken=0
 			local function espRem(p)
 				local e=esp[p]
@@ -1205,7 +1386,7 @@ MV=(function()
 				updateESP()
 			end
 
-		-- Jogadores e posições salvas
+		                              
 		function M.refreshPlayers()
 			local cur=M.list[M.idx]
 			local oldIndex=M.idx
@@ -1291,7 +1472,7 @@ MV=(function()
 		pcall(function() lockBtn:Destroy() end)
 	end
 
-	-- Coisas que rodam a cada frame
+	                                
 	local function flatDir(v)
 		local f=Vector3.new(v.X,0,v.Z)
 		return f.Magnitude>.01 and f.Unit or Vector3.zero
@@ -1341,7 +1522,7 @@ MV=(function()
 		end
 
 		if M.on.antifling and not M.on.fly then
-			-- corta giro absurdo e empurrão repentino na horizontal (fling)
+			                                                                
 			local v=r.AssemblyLinearVelocity
 			if r.AssemblyAngularVelocity.Magnitude>40 then r.AssemblyAngularVelocity=Vector3.zero end
 			if afLast then
@@ -1463,7 +1644,7 @@ MV=(function()
 	return M
 end)()
 
--- Motor da aba SERVER e das ferramentas (rede, limpeza, scanner...)
+                                                                    
 local SV=(function()
 	local H={on={auto=false,arejoin=false,autohub=false},msg="Pronto",ramMsg="",scanMsg="",busy=false,junkActive=false}
 		local junkState={active=false,token=0,snapshot=setmetatable({},{__mode="k"})}
@@ -1497,7 +1678,7 @@ local SV=(function()
 		return c and c:FindFirstChild("HumanoidRootPart")
 	end
 
-	-- Informações do servidor
+	                          
 	function H.info()
 		local ping=0
 		pcall(function() ping=player:GetNetworkPing()*1000 end)
@@ -1521,7 +1702,7 @@ local SV=(function()
 		local t=string.format('game:GetService("TeleportService"):TeleportToPlaceInstance(%s,"%s",game.Players.LocalPlayer)',tostring(game.PlaceId),game.JobId)
 		say(clip(t) and "✓ Script de join copiado" or "✗ setclipboard indisponível")
 	end
-	-- Server hop
+	             
 	local function httpGet(url)
 		local req=(syn and syn.request) or request or http_request
 		if req then
@@ -1565,7 +1746,7 @@ local SV=(function()
 		pcall(function() TeleportService:TeleportToPlaceInstance(game.PlaceId,game.JobId,player) end)
 	end
 
-	-- Limpeza de RAM e lixo
+	                        
 	function H.cleanRam()
 		if H.busy then return end
 		H.busy=true
@@ -1659,7 +1840,7 @@ local SV=(function()
 		end
 	end
 
-	-- Scanner do jogo
+	                  
 	function H.scan()
 		if H.busy then return end
 		H.busy=true; H.scanMsg="Escaneando..."; refresh()
@@ -1684,7 +1865,7 @@ local SV=(function()
 		end)
 	end
 
-	-- Eventos de rede e reconexão
+	                              
 		local function setArejoin(on)
 			H.on.arejoin=on
 			if arConn then arConn:Disconnect(); arConn=nil end
@@ -1707,7 +1888,7 @@ local SV=(function()
 			end
 		end
 
-	-- Jogador e coordenadas
+	                        
 	function H.inspect()
 		local p=MV.list[MV.idx]
 		if not p then return "Nenhum jogador selecionado." end
@@ -1741,7 +1922,7 @@ local SV=(function()
 		say(clip(string.format("%.1f, %.1f, %.1f",p.X,p.Y,p.Z)) and "✓ Posição copiada" or "✗ setclipboard indisponível")
 	end
 
-	-- Funções gerais
+	                 
 local function setAutoHub(on)
 			if on then
 				if type(writefile)~="function" or type(readfile)~="function" then
@@ -1783,8 +1964,8 @@ H.on.autohub=false; config.autoReconnect=false
 	return H
 end)()
 
--- Interface
--- Toda a interface fica dentro do buildUI() porque o Luau limita cada função a 200 variáveis locais.
+            
+                                                                                                     
 local hubScale,settings,clampHub,updateStats
 local function buildUI()
 local inset=GuiService:GetGuiInset()
@@ -1800,7 +1981,7 @@ hubScale=Instance.new("UIScale"); hubScale.Parent=hub
 local function box(parent,y,h,trans)
 	local f=Instance.new("Frame")
 	f.Position=UDim2.fromOffset(0,y); f.Size=UDim2.fromOffset(300,h)
-	f.BackgroundColor3=DARK; f.BackgroundTransparency=trans or .2
+	f.BackgroundColor3=DARK; f.BackgroundTransparency=trans or .2; f:SetAttribute("MiraThemeRole","surface")
 	f.BorderSizePixel=0; f.Parent=parent
 	local c=Instance.new("UICorner"); c.CornerRadius=UDim.new(0,12); c.Parent=f
 	return f
@@ -1814,33 +1995,36 @@ dragLabel.Font=Enum.Font.GothamBold; dragLabel.TextSize=11; dragLabel.TextColor3
 dragLabel.Text="⠿ MIRALAB 3.1 • ARRASTE"; dragLabel.Parent=dragStrip
 
 local topBar=box(hub,0,40,.15)
--- Frame comum de propósito: o CanvasGroup redesenha tudo a cada frame e pesa no celular.
+                                                                                         
 settings=Instance.new("Frame")
 settings.Size=UDim2.fromOffset(300,SETTINGS_H); settings.BackgroundColor3=DARK
 settings.BackgroundTransparency=.15; settings.BorderSizePixel=0; settings.Parent=hub
+settings.ClipsDescendants=true; settings:SetAttribute("MiraThemeRole","surface")
 local sc=Instance.new("UICorner"); sc.CornerRadius=UDim.new(0,12); sc.Parent=settings
 
 local resize=Instance.new("TextButton")
 resize.Size=UDim2.fromOffset(22,22); resize.Position=UDim2.new(1,-22,1,-22)
 resize.BackgroundColor3=BLUE; resize.Text="◢"; resize.TextSize=12
 resize.TextColor3=WHITE; resize.Font=Enum.Font.GothamBold; resize.ZIndex=12; resize.Parent=settings
+resize:SetAttribute("MiraThemeRole","accent"); UIFX.press(resize)
 local rc=Instance.new("UICorner"); rc.CornerRadius=UDim.new(0,6); rc.Parent=resize
 
 local function btn(parent,text,x,y,w,h,size)
 	local b=Instance.new("TextButton")
 	b.Position=UDim2.fromOffset(x,y); b.Size=UDim2.fromOffset(w,h)
-	b.BackgroundColor3=DARK; b.TextColor3=WHITE; b.Text=text
+	b.BackgroundColor3=DARK; b.TextColor3=UITheme.text; b.Text=text
 	b.TextSize=size or 11; b.Font=Enum.Font.GothamBold
-	b.AutoButtonColor=true; b.Parent=parent
+	b.AutoButtonColor=false; b:SetAttribute("MiraThemeRole","button"); b.Parent=parent
 	local c=Instance.new("UICorner"); c.CornerRadius=UDim.new(0,8); c.Parent=b
-	local s=Instance.new("UIStroke"); s.Color=WHITE; s.Transparency=.78; s.Thickness=1; s.Parent=b
+	local s=Instance.new("UIStroke"); s.Color=UITheme.border; s.Transparency=.68; s.Thickness=1; s:SetAttribute("MiraThemeRole","border"); s.Parent=b
+	UIFX.press(b)
 	return b
 end
 local function lbl(parent,text,x,y,w,h,align,size)
 	local l=Instance.new("TextLabel")
 	l.Position=UDim2.fromOffset(x,y); l.Size=UDim2.fromOffset(w,h)
-	l.BackgroundTransparency=1; l.Font=Enum.Font.GothamBold; l.TextSize=size or 11
-	l.TextXAlignment=align or Enum.TextXAlignment.Left; l.TextColor3=WHITE
+	l.BackgroundTransparency=1; l.Font=UITheme.font or Enum.Font.GothamBold; l.TextSize=size or 11
+	l.TextXAlignment=align or Enum.TextXAlignment.Left; l.TextColor3=UITheme.text; l:SetAttribute("MiraThemeRole","text")
 	l.TextStrokeTransparency=.6; l.TextWrapped=true; l.Text=text; l.Parent=parent
 	return l
 end
@@ -1857,7 +2041,7 @@ local fpsLabel=lbl(topBar,"FPS --",94,6,56,28,nil,12)
 local pingLabel=lbl(topBar,"--±--",152,6,76,28,Enum.TextXAlignment.Center,12)
 local ramLabel=lbl(topBar,"--MB",230,6,64,28,Enum.TextXAlignment.Right,12)
 
--- abas do hub
+              
 local TAB_NAMES={"MIRA","GFX","SERVER","RES","EXTRA","PLAYER","TOOLS"}
 local tabBtns,pages={},{}
 local TAB_PITCH=54
@@ -1870,7 +2054,7 @@ tabScroll.ScrollingDirection=Enum.ScrollingDirection.X; tabScroll.Parent=setting
 for i=1,#TAB_NAMES do
 	tabBtns[i]=btn(tabScroll,TAB_NAMES[i],(i-1)*TAB_PITCH,1,50,26,9)
 	local f
-		if i==3 or i==5 or i==6 or i==7 then -- SERVER, EXTRA, PLAYER e TOOLS rolam pra baixo
+		if i==3 or i==5 or i==6 or i==7 then                                                 
 			f=Instance.new("ScrollingFrame")
 			f.CanvasSize=UDim2.fromOffset(0,i==3 and 590 or (i==5 and 380 or (i==6 and 810 or 536)))
 		f.ScrollBarThickness=3; f.BorderSizePixel=0; f.ScrollingDirection=Enum.ScrollingDirection.Y
@@ -1878,17 +2062,17 @@ for i=1,#TAB_NAMES do
 		f=Instance.new("Frame")
 	end
 	f.Name="Page"..i; f.Position=UDim2.fromOffset(0,36); f.Size=UDim2.fromOffset(300,PAGE_H)
-	f.BackgroundTransparency=1; f.Parent=settings
+	f.BackgroundTransparency=1; f.ClipsDescendants=true; f.Parent=settings
 	pages[i]=f
 end
 local P1,P2,P3,P4,P5,P6,P7=pages[1],pages[2],pages[3],pages[4],pages[5],pages[6],pages[7]
--- Na aba SERVER as informações do servidor ficam no topo e o painel de sistema (FPS, rede, mover) vem embaixo
+                                                                                                              
 local P4s=P3
 P3=Instance.new("Frame")
 P3.Name="SisBox"; P3.BackgroundTransparency=1; P3.Position=UDim2.fromOffset(0,268)
 P3.Size=UDim2.fromOffset(300,300); P3.Parent=P4s
 
--- Aba MIRA
+           
 local prevBtn=btn(P1,"◀",8,0,34,28,12)
 local styleName=lbl(P1,"",46,0,208,28,Enum.TextXAlignment.Center,12)
 local nextBtn=btn(P1,"▶",258,0,34,28,12)
@@ -1918,7 +2102,7 @@ local outlineBtn=btn(P1,"BORDA",8,252,92,26,10)
 local rainbowBtn=btn(P1,"RGB",104,252,92,26,10)
 local presetBtn=btn(P1,"PRESET",200,252,92,26,10)
 
--- Aba GFX (gráficos e desempenho)
+                                  
 lbl(P2,"PERFIL GRÁFICO",8,0,200,14,nil,11)
 local profPrev=btn(P2,"◀",8,16,34,30,12)
 local profName=btn(P2,"",46,16,208,30,12)
@@ -1934,18 +2118,18 @@ local qDown,qLabel,qUp=stepper(P2,110,"")
 local savedQBtn=btn(P2,"SALVAR QUAL.",8,140,140,26,10)
 local autoBtn=btn(P2,"AUTO-PERFIL",152,140,140,26,10)
 local ecoBtn=btn(P2,"ECONOMIA",8,170,284,26,10)
--- filtro de cor
+                
 lbl(P2,"CORREÇÃO DE COR",8,200,200,12,nil,10)
 local gradePrev=btn(P2,"◀",8,216,34,26,12)
 local gradeName=btn(P2,"Nenhuma",46,216,208,26,11)
 local gradeNext=btn(P2,"▶",258,216,34,26,12)
 gradeName.AutoButtonColor=false
--- limpeza de explosões
+                       
 local alVac=btn(P2,"VACUUM",8,250,140,26,10)
 local gfxInfo=lbl(P2,"",152,250,140,26,nil,9)
 gfxInfo.TextColor3=Color3.fromRGB(170,180,210)
 
--- Parte de sistema da aba SERVER
+                                 
 local editBtn=btn(P3,"MOVER",8,0,92,28)
 local compactBtn2=btn(P3,"COMPACTO",104,0,92,28)
 local resetBtn=btn(P3,"RESET POS",200,0,92,28)
@@ -1958,7 +2142,7 @@ local resetAllBtn=btn(P3,"RESTAURAR PADRÕES",8,150,284,26,10)
 local tipLabel=lbl(P3,"Ping real depende da sua internet e do servidor — o script só evita somar carga (FPS/RAM/envios).",8,182,284,44,nil,9)
 tipLabel.TextColor3=Color3.fromRGB(130,142,175)
 
--- gráfico dos últimos FPS
+                          
 local fpsBars,fpsHist={},{}
 do
 	local l=lbl(P3,"FPS (últimos ~20s)",8,227,200,11,nil,9)
@@ -1972,7 +2156,7 @@ do
 	end
 end
 
--- Aba RES
+          
 local R={btns={}}
 R.val=lbl(P4,"100%",8,2,150,34,nil,26)
 R.status=lbl(P4,"Pronto",150,10,142,20,Enum.TextXAlignment.Right,10)
@@ -1990,7 +2174,7 @@ R.apply=btn(P4,"REAPLICAR",152,168,140,28,10)
 R.info=lbl(P4,"Muda só a RESOLUÇÃO de renderização (imagem mais pixelada = mais FPS); não mexe nos gráficos. Precisa de executor com setfflag. Em alguns aparelhos o efeito só aparece depois de reentrar no jogo.",8,204,284,100,nil,10)
 R.info.TextColor3=Color3.fromRGB(170,180,210); R.info.TextYAlignment=Enum.TextYAlignment.Top
 
--- Aba EXTRA
+            
 local X={save={},load={}}
 lbl(P5,"ESTILO DO HUB",8,0,200,12,nil,10)
 X.themeD,X.themeL,X.themeU=stepper(P5,14,"")
@@ -2011,13 +2195,13 @@ X.fileMsg.TextColor3=Color3.fromRGB(130,142,175); X.fileMsg.TextYAlignment=Enum.
 X.info=lbl(P5,"MiraLab 3.1 • Créditos: Cue, Claude e Qwen",8,336,284,24,nil,9)
 X.info.TextColor3=Color3.fromRGB(170,180,210); X.info.TextYAlignment=Enum.TextYAlignment.Top
 
--- Ajudas pra montar os botões e sliders das abas PLAYER e TOOLS
+                                                                
 local function corner(o,r) local c=Instance.new("UICorner"); c.CornerRadius=UDim.new(0,r); c.Parent=o end
 local V={tog={},sl={},drag=nil}
 local MODES={"MOVER (joystick/WASD)","CAM + WASD","AUTO (sempre à frente)"}
 local function mvToggle(parent,key,text,x,y,w)
 	local b=btn(parent,text,x,y,w,26,10)
-	V.tog[key]={b=b,t=text}
+	V.tog[key]={b=b,t=text,sw=UIFX.switch(b,text)}
 	connect(b.Activated,function() MV.toggle(key) end)
 	return b
 end
@@ -2032,14 +2216,14 @@ local function mvSlider(parent,y,title,min,max,key,fmt)
 	hit.Position=UDim2.fromOffset(8,y+13); hit.Size=UDim2.fromOffset(284,22); hit.Parent=parent
 	local track=Instance.new("Frame")
 	track.BackgroundColor3=Color3.fromRGB(45,50,64); track.BorderSizePixel=0
-	track.Position=UDim2.fromOffset(8,y+21); track.Size=UDim2.fromOffset(284,6); track.Parent=parent
+	track.Position=UDim2.fromOffset(8,y+21); track.Size=UDim2.fromOffset(284,6); track:SetAttribute("MiraThemeRole","track"); track.Parent=parent
 	corner(track,3)
 	local fill=Instance.new("Frame")
-	fill.BackgroundColor3=GREEN; fill.BorderSizePixel=0; fill.Size=UDim2.fromScale(0,1); fill.Parent=track
+	fill.BackgroundColor3=GREEN; fill.BorderSizePixel=0; fill.Size=UDim2.fromScale(0,1); fill:SetAttribute("MiraThemeRole","accent"); fill.Parent=track
 	corner(fill,3)
 	local knob=Instance.new("Frame")
 	knob.BackgroundColor3=WHITE; knob.BorderSizePixel=0; knob.AnchorPoint=Vector2.new(.5,.5)
-	knob.Size=UDim2.fromOffset(14,14); knob.Position=UDim2.fromScale(0,.5); knob.Parent=track
+	knob.Size=UDim2.fromOffset(14,14); knob.Position=UDim2.fromScale(0,.5); knob:SetAttribute("MiraThemeRole","switchKnob"); knob.Parent=track
 	corner(knob,7)
 	function s.refresh()
 		local p=(config[key]-min)/(max-min)
@@ -2072,22 +2256,22 @@ connect(UserInputService.InputEnded,function(i)
 	if d and (i==d.input or (d.mouse and i.UserInputType==Enum.UserInputType.MouseButton1)) then V.drag=nil; persist() end
 end)
 
--- Aba SERVER: informações do servidor no topo
+                                              
 V.tog2={}
 local function svToggle(parent,key,text,x,y,w)
 	local b=btn(parent,text,x,y,w,26,10)
-	V.tog2[key]={b=b,t=text}
+	V.tog2[key]={b=b,t=text,sw=UIFX.switch(b,text)}
 	connect(b.Activated,function() SV.toggle(key) end)
 	return b
 end
 local function secLabel(parent,text,y)
 	local l=lbl(parent,text,8,y,284,12,nil,10)
-	l.TextColor3=Color3.fromRGB(130,142,175)
+	l.TextColor3=UITheme.muted; l:SetAttribute("MiraThemeRole","muted")
 	return l
 end
 local function infoLabel(parent,x,y,w,h,size)
 	local l=lbl(parent,"",x,y,w,h,nil,size or 10)
-	l.TextColor3=Color3.fromRGB(170,180,210); l.TextYAlignment=Enum.TextYAlignment.Top
+	l.TextColor3=UITheme.muted; l:SetAttribute("MiraThemeRole","muted"); l.TextYAlignment=Enum.TextYAlignment.Top
 	return l
 end
 secLabel(P4s,"SERVIDOR",0)
@@ -2104,7 +2288,7 @@ V.copyReport=btn(P4s,"COPIAR DIAGNÓSTICO",152,212,140,26,9)
 svToggle(P4s,"arejoin","AUTO-REJOIN",8,242,140)
 V.srvMsg=infoLabel(P4s,152,242,140,26,9)
 
--- Aba PLAYER: movimento, câmera, física, teleporte e jogadores
+                                                               
 secLabel(P6,"MOVIMENTO",0)
 mvToggle(P6,"speed","SPEED",8,14,92); mvToggle(P6,"fly","FLY",104,14,92); mvToggle(P6,"noclip","NOCLIP",200,14,92)
 mvSlider(P6,44,"SPEED (studs/s)",0,200,"speedVal")
@@ -2152,7 +2336,7 @@ V.updateSelf=function()
 		math.floor(h.Health+.5),math.floor(h.MaxHealth+.5),h.WalkSpeed,p.X,p.Y,p.Z,h:GetState().Name)
 end
 
--- Aba TOOLS: visão, limpeza, scanner e privacidade
+                                                   
 secLabel(P7,"VISÃO",0)
 secLabel(P7,"LIMPEZA",0)
 V.cleanRam=btn(P7,"LIMPAR RAM",8,14,92,26,10)
@@ -2170,7 +2354,7 @@ V.hotkey=btn(P7,"ATALHO F6",8,280,284,26,10)
 V.copyDiag=btn(P7,"COPIAR DIAGNÓSTICO",8,310,284,26,10)
 V.copyDiagMsg=infoLabel(P7,8,340,284,30,9)
 
--- Posição e arrasto do hub
+                           
 updateLayout=function()
 	local editing=config.edit and not config.compact
 	dragStrip.Visible=editing
@@ -2237,7 +2421,7 @@ connect(UserInputService.InputEnded,function(i)
 	end
 end)
 
--- Estatísticas (FPS, ping e RAM)
+                                 
 local frameCount,statElapsed,lastPing,jitter=0,0,nil,0
 local fpsAvg,memPeak=60,0
 local pingBuf,pingN,pingIdx={},0,0
@@ -2318,7 +2502,7 @@ updateStats=function(dt)
 	ramLabel.Text=ok and string.format("%.0fMB",mem) or "--MB"
 	ramLabel.TextColor3=(ok and mem>1200) and BAD or (ok and mem>800) and WARN or WHITE
 
-	-- Auto-perfil: se o FPS ficar baixo por uns 2s, desce um degrau de otimização
+	                                                                              
 	if config.autoPerf and os.clock()>autoCool then
 		if fps<28 then lowStreak+=win else lowStreak=0 end
 		if lowStreak>=2 then
@@ -2336,18 +2520,18 @@ updateStats=function(dt)
 	if settings.Visible and config.tab==3 then refreshStatsLabel() end
 end
 
--- Atualiza a interface
+                       
 local function sub(b,on,t) b.Text=t..(on and " ✓" or " ✕"); b.BackgroundColor3=on and GREEN or DARK end
 
 updateUI=function()
+	UIFX.transitionPages(pages,settings,config.tab,settings.Visible and config.open and not config.compact)
 	for i=1,#TAB_NAMES do
 		if pages[i] then
-			pages[i].Visible=(config.tab==i)
 			if tabBtns[i] then tabBtns[i].BackgroundColor3=(config.tab==i) and BLUE or DARK end
 		end
 	end
 
-	-- mira
+	       
 	styleName.Text=string.format("%d/%d %s",config.style,#STYLES,STYLES[config.style].name)
 	colorBtn.Text="COR "..PALETTE[config.color].name
 	colorBtn.BackgroundColor3=PALETTE[config.color].color; colorBtn.TextColor3=OUTLINE
@@ -2362,7 +2546,7 @@ updateUI=function()
 	gapLabel.Text=string.format("ESPAÇO %d",math.floor(config.gap+.5))
 	presetBtn.Text=presetIdx==0 and "PRESET ▸" or CROSS_PRESETS[presetIdx].name
 
-	-- gráficos
+	           
 	local P=PROFILES[config.profile]
 	profName.Text=string.format("%d/%d %s",config.profile,PROFILE_COUNT,P.name)
 	profName.BackgroundColor3=config.profile==0 and DARK or (config.profile==3 and Color3.fromRGB(120,70,200) or GREEN)
@@ -2377,7 +2561,7 @@ updateUI=function()
 	gradeName.BackgroundColor3=config.grade==1 and DARK or BLUE
 	gfxInfo.Text=string.format("%d obj%s",gfx.count,gfx.scanning and "…" or "")
 
-	-- sistema
+	          
 	editBtn.Text=config.edit and "TRAVAR" or "MOVER"
 	editBtn.BackgroundColor3=config.edit and GREEN or DARK
 	compactBtn2.Text=config.compact and "EXPANDIR" or "COMPACTO"
@@ -2389,15 +2573,16 @@ updateUI=function()
 	hubBtn.BackgroundColor3=(config.open and not config.compact) and GREEN or DARK
 	if config.tab==3 then refreshStatsLabel() end
 
-	-- resolução
+	            
 	R.val.Text=config.res.."%"
 	R.l.Text="AJUSTE FINO "..config.res.."%"
 	for pct,b in pairs(R.btns) do b.BackgroundColor3=(pct==config.res) and BLUE or DARK end
 	sub(R.auto,config.resAuto,"AUTO AO ENTRAR")
 	R.status.Text=RES.msg
 	R.status.TextColor3=RES.ok==true and GOOD or RES.ok==false and BAD or WHITE
+	UIFX.observeError(R.status,RES.msg)
 
-	-- extras
+	         
 	X.themeL.Text=string.format("%d/%d %s",config.theme,#THEMES,THEMES[config.theme].name)
 		for i=1,4 do
 			local has=config["slot"..i]~=""
@@ -2407,13 +2592,14 @@ updateUI=function()
 	sub(X.team,config.teamColor,"COR AMIGO"); sub(X.hp,config.lowHp,"ALERTA HP")
 	X.rotL.Text=string.format("GIRO DA MIRA %d°",config.rot)
 	X.alL.Text=string.format("TRANSP. HUB %d%%",math.floor(config.hubAlpha*100+.5))
-	for k,t in pairs(V.tog) do sub(t.b,MV.on[k],t.t) end
+	for k,t in pairs(V.tog) do t.sw:set(MV.on[k]) end
 	sub(V.lockTog,config.lockBtn,"BOTÃO NA TELA")
 	MV.lockVisual()
 	SV.on.autohub=(config.autoReconnect==true)
-	for k,t in pairs(V.tog2) do sub(t.b,SV.on[k],t.t) end
+	for k,t in pairs(V.tog2) do t.sw:set(SV.on[k]) end
 	V.srvMsg.Text=SV.msg; V.hMsg.Text=SV.msg
 		V.ramMsg.Text=SV.ramMsg; V.scanMsg.Text=SV.scanMsg
+		UIFX.observeError(V.srvMsg,SV.msg); UIFX.observeError(V.ramMsg,SV.ramMsg); UIFX.observeError(V.scanMsg,SV.scanMsg)
 		V.cleanJunk.Text=SV.junkActive and "RESTAURAR" or "EFEITOS OFF"
 		sub(V.hotkey,config.menuHotkey,"ATALHO F6")
 		if V.updateSelf then V.updateSelf() end
@@ -2424,9 +2610,10 @@ updateUI=function()
 		for _,sl in ipairs(V.sl) do sl.refresh() end
 		V.mode.Text="MODO DO SPEED: "..MODES[config.speedMode]
 		V.pl.Text=MV.playerLabel()
-		V.msg.Text=MV.msg.."\nTP TOQUE: toque no mapa (PC: Ctrl+clique)."
-		local activeTheme=THEMES[config.theme] or THEMES[1]
-		local panelAlpha=activeTheme.glass and math.max(config.hubAlpha,.34) or config.hubAlpha
+	V.msg.Text=MV.msg.."\nTP TOQUE: toque no mapa (PC: Ctrl+clique)."
+	UIFX.observeError(V.msg,MV.msg)
+	local activeTheme=THEMES[config.theme] or THEMES[1]
+	local panelAlpha=activeTheme.glass and math.max(config.hubAlpha,.38) or config.hubAlpha
 		settings.BackgroundTransparency=panelAlpha
 		topBar.BackgroundTransparency=panelAlpha
 		updateLayout()
@@ -2544,7 +2731,7 @@ connect(resetAllBtn.Activated,function()
 	updateUI(); clampHub(); persist()
 end)
 
--- Resolução, temas e slots de mira
+                                   
 local themeDefaults={fonts={},corners={},strokes={},textColors={},textSizes={},backgrounds={}}
 local function setThemeBlur(enabled)
 	if enabled then
@@ -2563,17 +2750,24 @@ applyTheme=function(i)
 	local T=THEMES[i] or THEMES[1]
 	local oldDark,oldBlue,oldGreen,oldStrip=DARK,BLUE,GREEN,STRIP
 	DARK,BLUE,GREEN,STRIP=T.dark,T.blue,T.green,T.strip
+	UITheme=T
 	for _,d in ipairs(hub:GetDescendants()) do
+		local role=d:GetAttribute("MiraThemeRole")
 		if d:IsA("GuiObject") then
 			local c=d.BackgroundColor3
 			if c==oldDark then d.BackgroundColor3=DARK
 			elseif c==oldBlue then d.BackgroundColor3=BLUE
 			elseif c==oldGreen then d.BackgroundColor3=GREEN
 			elseif c==oldStrip then d.BackgroundColor3=STRIP end
+			if role=="surface" then d.BackgroundColor3=T.dark
+			elseif role=="strip" then d.BackgroundColor3=T.strip
+			elseif role=="accent" then d.BackgroundColor3=T.blue
+			elseif role=="track" or role=="switchTrack" then d.BackgroundColor3=T.track
+			elseif role=="switchKnob" then d.BackgroundColor3=T.knob end
 			if themeDefaults.backgrounds[d]==nil then themeDefaults.backgrounds[d]=d.BackgroundTransparency end
 			local baseTransparency=themeDefaults.backgrounds[d]
 			if T.glass and (d:IsA("Frame") or d:IsA("TextButton")) and baseTransparency<1 then
-				d.BackgroundTransparency=math.max(baseTransparency,.2)
+				d.BackgroundTransparency=math.max(baseTransparency,.22)
 			else
 				d.BackgroundTransparency=baseTransparency
 			end
@@ -2583,15 +2777,19 @@ applyTheme=function(i)
 			if themeDefaults.textColors[d]==nil then themeDefaults.textColors[d]=d.TextColor3 end
 			if themeDefaults.textSizes[d]==nil then themeDefaults.textSizes[d]=d.TextSize end
 			local baseSize=themeDefaults.textSizes[d]
-			d.TextSize=baseSize<=11 and baseSize+2 or (baseSize<=18 and baseSize+1 or math.floor(baseSize*1.1+.5))
+			d.TextSize=math.max(9,math.floor(baseSize*(T.fontScale or 1)+.5))
 			d.Font=T.font or themeDefaults.fonts[d]
-			d.TextColor3=themeDefaults.textColors[d]
+			d.TextColor3=role=="muted" and T.muted or ((role=="text" or role=="button") and T.text or themeDefaults.textColors[d])
 		elseif d:IsA("UICorner") then
 			if themeDefaults.corners[d]==nil then themeDefaults.corners[d]=d.CornerRadius end
 			d.CornerRadius=T.corner and UDim.new(0,T.corner) or themeDefaults.corners[d]
 		elseif d:IsA("UIStroke") then
 			if themeDefaults.strokes[d]==nil then themeDefaults.strokes[d]={Color=d.Color,Transparency=d.Transparency,Thickness=d.Thickness} end
-			if T.glass then
+			if role=="border" then
+				d.Color=T.border; d.Transparency=T.glass and .42 or .62; d.Thickness=1
+			elseif role=="error" then
+				d.Color=T.bad or BAD
+			elseif T.glass then
 				d.Color=Color3.fromRGB(220,238,248); d.Transparency=.5; d.Thickness=1
 			else
 				local st=themeDefaults.strokes[d]
@@ -2660,7 +2858,7 @@ connect(V.go.Activated,function() MV.gotoPlayer() end)
 		connect(V.refreshP.Activated,function() MV.refreshPlayers(); updateUI() end)
 connect(V.resetAll.Activated,function() MV.resetAll() end)
 
--- Salvar e carregar a configuração em JSON (workspace do executor)
+                                                                   
 local CFG_FILE="CrosshairHub_Config.json"
 local function fileMsg(t,ok) X.fileMsg.Text=t; X.fileMsg.TextColor3=ok and GOOD or BAD end
 connect(X.saveFile.Activated,function()
@@ -2700,7 +2898,10 @@ connect(V.cleanRam.Activated,function() SV.cleanRam() end)
 connect(V.cleanJunk.Activated,function() SV.cleanJunk() end)
 connect(V.scan.Activated,function() SV.scan() end)
 connect(V.rejoinSame.Activated,function() SV.rejoinSame() end)
-connect(V.goXYZ.Activated,function() SV.tpXYZ(V.xyz.Text) end)
+connect(V.goXYZ.Activated,function()
+	SV.tpXYZ(V.xyz.Text)
+	if UIFX.isError(SV.msg) then UIFX.shakeError(V.xyz) end
+end)
 connect(V.copyPos.Activated,function() SV.copyPos() end)
 connect(V.unload.Activated,function() shutdown:Fire() end)
 task.spawn(function()
@@ -2724,7 +2925,7 @@ connect(V.copyDiag.Activated,function()
 	V.copyDiagMsg.Text=SV.msg
 end)
 
--- Toque: dá o pulso na mira quando você toca na tela
+                                                     
 connect(UserInputService.InputBegan,function(input,processed)
 	if processed then return end
 	if input.KeyCode==Enum.KeyCode.F6 and config.menuHotkey then
@@ -2735,10 +2936,10 @@ connect(UserInputService.InputBegan,function(input,processed)
 	if t==Enum.UserInputType.MouseButton1 or t==Enum.UserInputType.Touch then pulse=1 end
 end)
 
-end -- fim do buildUI
+end                  
 buildUI()
 
--- Detecção de quem está na mira
+                                
 local aimParams=RaycastParams.new()
 aimParams.FilterType=Enum.RaycastFilterType.Exclude
 aimParams.IgnoreWater=true
@@ -2766,7 +2967,7 @@ local function updateAim(dt)
 	end
 end
 
--- Loop principal
+                 
 connect(RunService.RenderStepped,function(dt)
 	local cam=Workspace.CurrentCamera
 	local base=cam and math.clamp(math.min(cam.ViewportSize.Y/720,cam.ViewportSize.X/420),.65,1) or 1
@@ -2793,18 +2994,18 @@ connect(RunService.RenderStepped,function(dt)
 	if not config.hidden then
 		animateRig(rig,art,artScale,dt,speed,pulse,aimAmount,config.interactive)
 	end
-	-- a prévia só anima quando a aba MIRA está aberta
+	                                                  
 	if previewRig and settings.Visible and config.tab==1 then
 		animateRig(previewRig,previewArt,previewScale,dt,speed,pulse,aimAmount,true)
 		previewScale.Scale=.85
 	end
 end)
 
--- Limpeza ao fechar o hub
+                          
 local function cleanup()
 	if not running then return end
 	running=false
-	dirty=true; flush()          -- manda a última configuração antes de sair
+	dirty=true; flush()                                                      
 	pcall(MV.cleanup)
 	restoreGfx()
 		clearGrade()
@@ -2820,7 +3021,7 @@ if script and typeof(script)=="Instance" then
 	connect(script.Destroying,function() cleanup(); gui:Destroy() end)
 end
 
--- Início
+         
 applyStyle(); updateUI()
 
 task.spawn(function()
