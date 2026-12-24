@@ -46,6 +46,7 @@ local DOCK_ACTIONS={
 	{id="speed",label="SPEED",toggle="speed"},
 	{id="noclip",label="NOCLIP",toggle="noclip"},
 	{id="jump",label="PULO",toggle="jump"},
+	{id="uppercut",label="UPPERCUT",toggle="uppercut"},
 	{id="grav",label="GRAV.",toggle="grav"},
 	{id="fov",label="FOV",toggle="fov"},
 	{id="ijump",label="PULO INF.",toggle="ijump"},
