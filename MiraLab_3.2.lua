@@ -2557,7 +2557,7 @@ V.dockKeepOpen=btn(P7,"",8,508,284,26,10)
 V.dockKeepOpenSw=UIFX.switch(V.dockKeepOpen,"MANTER COM HUB FECHADO")
 
 local dockFrame=Instance.new("Frame")
-dockFrame.Name="OneHandDock"; dockFrame.Size=UDim2.fromOffset(192,48)
+dockFrame.Name="OneHandDock"; dockFrame.Size=UDim2.fromOffset(252,54)
 dockFrame.BackgroundColor3=DARK; dockFrame.BackgroundTransparency=.05
 dockFrame.BorderSizePixel=0; dockFrame.ZIndex=20; dockFrame.Visible=false; dockFrame.Parent=gui
 corner(dockFrame,10)
@@ -2565,12 +2565,25 @@ local dockStroke=Instance.new("UIStroke")
 dockStroke.Color=UITheme.border; dockStroke.Transparency=.45; dockStroke.Thickness=1; dockStroke.Parent=dockFrame
 local dockButtons={}
 for i=1,3 do
-	local b=btn(dockFrame,"",20+(i-1)*52,6,50,36,8)
+	local b=btn(dockFrame,"",8+(i-1)*80,7,76,40,9)
 	b.ZIndex=21
 	dockButtons[i]=b
 end
 
 local selectedDockSlot=1
+local DOCK_EDITOR_ROW_PITCH=42
+local function layoutDockButtons()
+	local cam=Workspace.CurrentCamera
+	local viewport=cam and cam.ViewportSize or Vector2.new(390,844)
+	local dockWidth=math.min(252,math.max(160,viewport.X-16))
+	local buttonWidth=(dockWidth-24)/3
+	dockFrame.Size=UDim2.fromOffset(dockWidth,54)
+	for i,b in ipairs(dockButtons) do
+		b.Position=UDim2.fromOffset(8+(i-1)*(buttonWidth+4),7)
+		b.Size=UDim2.fromOffset(buttonWidth,40)
+		b.TextSize=buttonWidth<48 and 7 or (buttonWidth<62 and 8 or 9)
+	end
+end
 local dockEditorBackdrop=Instance.new("TextButton")
 dockEditorBackdrop.Name="DockEditorBackdrop"; dockEditorBackdrop.Size=UDim2.fromScale(1,1)
 dockEditorBackdrop.BackgroundColor3=Color3.fromRGB(0,0,0); dockEditorBackdrop.BackgroundTransparency=.42
@@ -2578,7 +2591,7 @@ dockEditorBackdrop.Text=""; dockEditorBackdrop.AutoButtonColor=false; dockEditor
 dockEditorBackdrop.Visible=false; dockEditorBackdrop.Parent=gui
 local dockEditorPanel=Instance.new("Frame")
 dockEditorPanel.Name="DockEditor"; dockEditorPanel.AnchorPoint=Vector2.new(.5,.5)
-dockEditorPanel.Position=UDim2.fromScale(.5,.5); dockEditorPanel.Size=UDim2.fromOffset(284,340)
+dockEditorPanel.Position=UDim2.fromScale(.5,.5); dockEditorPanel.Size=UDim2.fromOffset(284,420)
 dockEditorPanel.BackgroundColor3=DARK; dockEditorPanel.BackgroundTransparency=.04
 dockEditorPanel.BorderSizePixel=0; dockEditorPanel.ClipsDescendants=true; dockEditorPanel.ZIndex=41
 dockEditorPanel:SetAttribute("MiraThemeRole","surface"); dockEditorPanel.Visible=false; dockEditorPanel.Parent=gui
@@ -2590,21 +2603,21 @@ local dockEditorTitle=lbl(dockEditorPanel,"EDITAR DOCK",8,8,208,20,nil,12)
 dockEditorTitle.ZIndex=42
 local dockEditorClose=btn(dockEditorPanel,"FECHAR",220,8,56,26,8)
 dockEditorClose.ZIndex=42
-local dockEditorStatus=lbl(dockEditorPanel,"",8,84,268,18,nil,9)
+local dockEditorStatus=lbl(dockEditorPanel,"",8,96,268,18,nil,9)
 dockEditorStatus.ZIndex=42
 local updateDockEditor
 local dockSlotButtons={}
 for i=1,3 do
 	local slot=i
-	local b=btn(dockEditorPanel,"SLOT "..slot,8+(slot-1)*91,54,85,28,9)
+	local b=btn(dockEditorPanel,"SLOT "..slot,8+(slot-1)*91,50,85,40,9)
 	b.ZIndex=42; dockSlotButtons[slot]=b
 	connect(b.Activated,function() selectedDockSlot=slot; updateDockEditor() end)
 end
 local dockEditorList=Instance.new("ScrollingFrame")
-dockEditorList.Name="DockActionList"; dockEditorList.Position=UDim2.fromOffset(8,106)
-dockEditorList.Size=UDim2.new(1,-16,0,226); dockEditorList.BackgroundTransparency=1
+dockEditorList.Name="DockActionList"; dockEditorList.Position=UDim2.fromOffset(8,120)
+dockEditorList.Size=UDim2.new(1,-16,0,286); dockEditorList.BackgroundTransparency=1
 dockEditorList.BorderSizePixel=0; dockEditorList.ScrollBarThickness=4
-dockEditorList.ScrollingDirection=Enum.ScrollingDirection.Y; dockEditorList.CanvasSize=UDim2.fromOffset(0,#DOCK_ACTIONS*32+4)
+dockEditorList.ScrollingDirection=Enum.ScrollingDirection.Y; dockEditorList.CanvasSize=UDim2.fromOffset(0,#DOCK_ACTIONS*DOCK_EDITOR_ROW_PITCH+4)
 dockEditorList.ZIndex=42; dockEditorList.Parent=dockEditorPanel
 local dockEditorActions={}
 updateDockEditor=function()
@@ -2625,7 +2638,7 @@ end
 for i,action in ipairs(DOCK_ACTIONS) do
 	local actionId=action.id
 	local actionLabel=action.label
-	local b=btn(dockEditorList,action.label,4,(i-1)*32+2,252,28,10)
+	local b=btn(dockEditorList,action.label,4,(i-1)*DOCK_EDITOR_ROW_PITCH+1,252,DOCK_EDITOR_ROW_PITCH-2,10)
 	b.TextXAlignment=Enum.TextXAlignment.Left; b.ZIndex=43
 	local entry={button=b,action=action}; dockEditorActions[i]=entry
 	connect(b.Activated,function()
@@ -2638,19 +2651,22 @@ end
 local function layoutDockEditor()
 	local cam=Workspace.CurrentCamera
 	local viewport=cam and cam.ViewportSize or Vector2.new(390,844)
-	local width=math.min(284,math.max(200,viewport.X-16))
-	local height=math.min(340,math.max(220,viewport.Y-24))
+	local width=math.min(284,math.max(180,viewport.X-16))
+	local height=math.min(420,math.max(220,viewport.Y-24))
 	dockEditorPanel.Size=UDim2.fromOffset(width,height)
 	dockEditorTitle.Size=UDim2.new(1,-76,0,20)
 	dockEditorClose.Position=UDim2.new(1,-64,0,8)
+	dockEditorStatus.Position=UDim2.fromOffset(8,96)
 	dockEditorStatus.Size=UDim2.new(1,-16,0,18)
 	local slotWidth=(width-28)/3
 	for i,b in ipairs(dockSlotButtons) do
-		b.Position=UDim2.fromOffset(8+(i-1)*(slotWidth+6),54)
-		b.Size=UDim2.fromOffset(slotWidth,28)
+		b.Position=UDim2.fromOffset(8+(i-1)*(slotWidth+6),50)
+		b.Size=UDim2.fromOffset(slotWidth,40)
 	end
-	dockEditorList.Size=UDim2.new(1,-16,0,math.max(88,height-114))
-	for _,entry in ipairs(dockEditorActions) do entry.button.Size=UDim2.new(1,-8,0,28) end
+	dockEditorList.Position=UDim2.fromOffset(8,120)
+	dockEditorList.Size=UDim2.new(1,-16,0,math.max(80,height-134))
+	dockEditorList.CanvasSize=UDim2.fromOffset(0,#DOCK_ACTIONS*DOCK_EDITOR_ROW_PITCH+4)
+	for _,entry in ipairs(dockEditorActions) do entry.button.Size=UDim2.new(1,-8,0,DOCK_EDITOR_ROW_PITCH-2) end
 end
 local function setDockEditorVisible(visible)
 	dockEditorBackdrop.Visible=visible
@@ -2665,13 +2681,16 @@ local cam=Workspace.CurrentCamera
 local viewport=cam and cam.ViewportSize or Vector2.new(1280,720)
 local topLeft,bottomRight=GuiService:GetGuiInset()
 topLeft=topLeft or Vector2.zero; bottomRight=bottomRight or Vector2.zero
+local dockWidth=dockFrame.Size.X.Offset
+local dockHeight=dockFrame.Size.Y.Offset
 local minX=math.max(8,topLeft.X+8)
-local maxX=math.max(minX,viewport.X-math.max(0,bottomRight.X)-dockFrame.AbsoluteSize.X-8)
+local maxX=math.max(minX,viewport.X-math.max(0,bottomRight.X)-dockWidth-8)
 local minY=math.max(8,topLeft.Y+8)
-local y=math.max(minY,viewport.Y-math.max(0,bottomRight.Y)-dockFrame.AbsoluteSize.Y-8)
+local y=math.max(minY,viewport.Y-math.max(0,bottomRight.Y)-dockHeight-8)
 return minX,maxX,y
 end
 local function updateDockLayout()
+layoutDockButtons()
 local minX,maxX,y=safeDockBounds()
 dockFrame.Visible=config.mobileDock and ((config.open and not config.compact) or config.mobileDockKeepOpen)
 local x=config.mobileDockSide==2 and maxX or minX
@@ -2745,10 +2764,12 @@ local function watchViewport()
 	inset=GuiService:GetGuiInset()
 	local cam=Workspace.CurrentCamera
 	if cam then
-		viewportConn=connect(cam:GetPropertyChangedSignal("ViewportSize"),function()
-			inset=GuiService:GetGuiInset()
-			clampHub()
-		end)
+			viewportConn=connect(cam:GetPropertyChangedSignal("ViewportSize"),function()
+				inset=GuiService:GetGuiInset()
+				clampHub()
+				updateDockLayout()
+				if dockEditorBackdrop.Visible then layoutDockEditor() end
+			end)
 	end
 	task.defer(clampHub)
 end
