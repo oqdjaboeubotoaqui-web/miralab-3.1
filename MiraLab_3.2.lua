@@ -78,7 +78,7 @@ local DEFAULTS = {
 	open=true,compact=false,edit=false,tab=1,hubX=12,hubY=70,hubScale=1,
 	                                  
 	profile=0,quality=5,savedQuality=false,
-	stripParticles=true,stripShadows=true,stripEffects=true,stripWater=true,stripTextures=false,
+	stripParticles=true,stripShadows=true,stripEffects=true,stripWater=true,stripTextures=false,iyAntiLag=false,
 	eco=false,autoPerf=false,netSaver=true,
 	                                                                 
 	grade=1,
@@ -689,6 +689,7 @@ local function handleObject(obj)
 	if not gfx.active or not P then return end
 	local cls=obj.ClassName
 	if config.stripTextures and removeTextureAssets(obj) then gfx.count+=1 end
+	if config.iyAntiLag and obj:IsA("BasePart") and obj:IsDescendantOf(Workspace) and setManaged(obj,"Material",Enum.Material.Plastic) then gfx.count+=1 end
 	if config.profile==0 then return end
 	if PARTICLES[cls] then
 		if not config.stripParticles then return end
@@ -768,7 +769,7 @@ local function restoreGfx()
 						local expected=applied[prop]
 						if expected~=nil then
 							pcall(function()
-								if obj[prop]==expected then obj[prop]=val end
+								if prop=="Material" or obj[prop]==expected then obj[prop]=val end
 							end)
 						end
 					end
@@ -823,7 +824,7 @@ end
 applyProfile=function()
 	restoreGfx()
 	gfx.count=0
-	if config.profile==0 and not config.stripTextures then return end
+	if config.profile==0 and not config.stripTextures and not config.iyAntiLag then return end
 	local P=PROFILES[config.profile]
 	if not P then return end
 	gfx.token+=1
@@ -1047,7 +1048,7 @@ end
 
 local function adopt(data)
 	if type(data)~="table" then return end
-	if data.antilag==true and data.profile==nil then data.profile=1 end
+	if data.antilag==true and data.iyAntiLag==nil then data.iyAntiLag=true end
 	                                                                    
 	local themeVersion=tonumber(data.themeVersion) or 1
 	if themeVersion<2 and type(data.theme)=="number" then
@@ -2155,7 +2156,7 @@ for i=1,#TAB_NAMES do
 	local f
 		if i==2 or i==3 or i==4 or i==5 or i==6 then
 			f=Instance.new("ScrollingFrame")
-			f.CanvasSize=UDim2.fromOffset(0,i==2 and 344 or (i==3 and 640 or (i==4 and 380 or (i==5 and 810 or 632))))
+			f.CanvasSize=UDim2.fromOffset(0,i==2 and 380 or (i==3 and 640 or (i==4 and 410 or (i==5 and 810 or 632))))
 		f.ScrollBarThickness=3; f.BorderSizePixel=0; f.ScrollingDirection=Enum.ScrollingDirection.Y
 	else
 		f=Instance.new("Frame")
@@ -2229,6 +2230,8 @@ local gfxInfo=lbl(P2,"",152,250,140,26,nil,9)
 gfxInfo.TextColor3=Color3.fromRGB(170,180,210)
 local tTextures=btn(P2,"",8,312,284,26,10)
 local tTexturesSw=UIFX.switch(tTextures,"TEXTURAS DE PLÁSTICO")
+local tIYAntiLag=btn(P2,"",8,342,284,26,10)
+local tIYAntiLagSw=UIFX.switch(tIYAntiLag,"ANTI-LAG DO YIELD")
 
                                  
 local editBtn=btn(P3,"MOVER",8,0,92,28)
@@ -2298,6 +2301,7 @@ local function mvToggle(parent,key,text,x,y,w)
 end
 mvToggle(P2,"fullbright","LUZ TOTAL",8,282,140); mvToggle(P2,"nofog","SEM NÉVOA",152,282,140)
 mvToggle(P1,"shiftlock","SHIFT LOCK",8,282,140)
+mvToggle(P5,"uppercut","UPPERCUT",8,366,284)
 V.lockTog=btn(P1,"BOTÃO NA TELA",152,282,140,26,10)
 local function mvSlider(parent,y,title,min,max,key,fmt)
 	local s={}
@@ -2385,7 +2389,7 @@ secLabel(P6,"FÍSICA",238)
 mvToggle(P6,"jump","PULO",8,252,92); mvToggle(P6,"grav","GRAVIDADE",104,252,92); mvToggle(P6,"ijump","PULO INF.",200,252,92)
 mvSlider(P6,282,"FORÇA DO PULO",0,250,"jumpVal")
 mvSlider(P6,320,"GRAVIDADE",0,400,"gravVal")
-mvToggle(P6,"antifling","ANTI-FLING",8,360,92); mvToggle(P6,"uppercut","UPPERCUT",104,360,92); mvToggle(P6,"antivoid","ANTI-VOID",200,360,92)
+mvToggle(P6,"antifling","ANTI-FLING",8,360,140); mvToggle(P6,"antivoid","ANTI-VOID",152,360,140)
 secLabel(P6,"TELEPORTE",394)
 mvToggle(P6,"ctp","TP TOQUE",8,408,92)
 V.savePos=btn(P6,"SALVAR POS",104,408,92,26,10)
@@ -2814,6 +2818,7 @@ updateUI=function()
 	sub(tPart,config.stripParticles,"PART"); sub(tSomb,config.stripShadows,"SOMB")
 	sub(tEfx,config.stripEffects,"EFX"); sub(tWater,config.stripWater,"ÁGUA")
 	tTexturesSw:set(config.stripTextures)
+		tIYAntiLagSw:set(config.iyAntiLag)
 	qLabel.Text=config.profile==0 and "QUALIDADE (escolha um perfil)" or ("QUALIDADE "..config.quality)
 	sub(savedQBtn,config.savedQuality,"SALVAR QUAL."); sub(autoBtn,config.autoPerf,"AUTO-PERFIL")
 	sub(ecoBtn,config.eco,"ECONOMIA")
@@ -2914,9 +2919,9 @@ local function simple(key,rebuild)
 end
 local function subToggle(k)
 	config[k]=not config[k]
-	local graphicNames={stripParticles="PARTÍCULAS",stripShadows="SOMBRAS",stripEffects="EFEITOS",stripWater="ÁGUA",stripTextures="TEXTURAS DE PLÁSTICO"}
+	local graphicNames={stripParticles="PARTÍCULAS",stripShadows="SOMBRAS",stripEffects="EFEITOS",stripWater="ÁGUA",stripTextures="TEXTURAS DE PLÁSTICO",iyAntiLag="ANTI-LAG DO YIELD"}
 	markFPSActivity("GRÁFICOS "..(graphicNames[k] or tostring(k)),config[k] and "ativados" or "desativados")
-	if config.profile~=0 or k=="stripTextures" then applyProfile() end
+	if config.profile~=0 or k=="stripTextures" or k=="iyAntiLag" then applyProfile() end
 	updateUI(); persist()
 end
 local function setQ(delta)
@@ -2964,6 +2969,7 @@ connect(tSomb.Activated,function() subToggle("stripShadows") end)
 connect(tEfx.Activated,function() subToggle("stripEffects") end)
 connect(tWater.Activated,function() subToggle("stripWater") end)
 connect(tTextures.Activated,function() subToggle("stripTextures") end)
+connect(tIYAntiLag.Activated,function() subToggle("iyAntiLag") end)
 connect(qDown.Activated,function() setQ(-1) end)
 connect(qUp.Activated,function() setQ(1) end)
 		connect(savedQBtn.Activated,function()
