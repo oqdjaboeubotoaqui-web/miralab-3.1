@@ -2267,24 +2267,24 @@ tabScroll.CanvasSize=UDim2.fromOffset(#TAB_NAMES*TAB_PITCH,0)
 tabScroll.ScrollingDirection=Enum.ScrollingDirection.X; tabScroll.Parent=settings
 for i=1,#TAB_NAMES do
 	tabBtns[i]=btn(tabScroll,TAB_NAMES[i],(i-1)*TAB_PITCH,1,50,26,9)
-	local f
-		if i==2 or i==3 or i==4 or i==5 or i==6 then
-			f=Instance.new("ScrollingFrame")
-			f.CanvasSize=UDim2.fromOffset(0,i==2 and 350 or (i==3 and 640 or (i==4 and 284 or (i==5 and 810 or 552))))
-		f.ScrollBarThickness=3; f.BorderSizePixel=0; f.ScrollingDirection=Enum.ScrollingDirection.Y
-	else
-		f=Instance.new("Frame")
+		local f
+			if i==2 or i==3 or i==4 or i==5 or i==6 then
+				f=Instance.new("ScrollingFrame")
+				f.CanvasSize=UDim2.fromOffset(0,i==2 and 350 or (i==3 and 700 or (i==4 and 284 or (i==5 and 810 or 552))))
+			f.ScrollBarThickness=3; f.BorderSizePixel=0; f.ScrollingDirection=Enum.ScrollingDirection.Y
+		else
+			f=Instance.new("Frame")
 	end
 	f.Name="Page"..i; f.Position=UDim2.fromOffset(0,36); f.Size=UDim2.fromOffset(300,PAGE_H)
 	f.BackgroundTransparency=1; f.ClipsDescendants=true; f.Parent=settings
 	pages[i]=f
 end
 local P1,P2,P3,P5,P6,P7=pages[1],pages[2],pages[3],pages[4],pages[5],pages[6]
-                                                                                                              
+	                                                                                                              
 local P4s=P3
 P3=Instance.new("Frame")
 P3.Name="SisBox"; P3.BackgroundTransparency=1; P3.Position=UDim2.fromOffset(0,268)
-P3.Size=UDim2.fromOffset(300,360); P3.Parent=P4s
+P3.Size=UDim2.fromOffset(300,408); P3.Parent=P4s
 
            
 local prevBtn=btn(P1,"◀",8,0,34,28,12)
@@ -2353,31 +2353,145 @@ local statsLabel=lbl(P3,"",8,66,284,80,nil,10)
 statsLabel.TextColor3=Color3.fromRGB(190,200,225)
 statsLabel.TextYAlignment=Enum.TextYAlignment.Top
 local resetAllBtn=btn(P3,"RESTAURAR PADRÕES",8,150,284,26,10)
-local tipLabel=lbl(P3,"Ping real depende da sua internet e do servidor — o script só evita somar carga (FPS/RAM/envios).",8,182,284,44,nil,9)
-tipLabel.TextColor3=Color3.fromRGB(130,142,175)
+local fpsABBtn=btn(P3,"MEDIR A (ANTES)",8,182,284,26,9)
+local fpsABInfo=lbl(P3,"A/B: ~20 s por etapa. Mantenha cena/câmera iguais e mude só 1 opção. Ping separado quando confiável; resultado observacional.",8,211,284,54,nil,8)
+fpsABInfo.TextColor3=Color3.fromRGB(150,162,192)
+fpsABInfo.TextYAlignment=Enum.TextYAlignment.Top
+fpsABInfo.TextSize=8
 
-                          
+	                          
 local fpsBars,fpsHist,fpsSamples={},{},{}
 local fpsEvents={}
 markFPSActivity=function(name,detail)
 	fpsEvents[#fpsEvents+1]={time=os.clock(),name=tostring(name or "Ação"),detail=tostring(detail or "")}
-	if #fpsEvents>120 then table.remove(fpsEvents,1) end
-end
-do
-	local l=lbl(P3,"FPS (últimos ~20s)",8,227,200,11,nil,9)
-	l.TextColor3=Color3.fromRGB(130,142,175)
-	for i=1,40 do
-		local f=Instance.new("Frame")
-		f.AnchorPoint=Vector2.new(0,1); f.Position=UDim2.fromOffset(8+(i-1)*7.1,296)
-		f.Size=UDim2.fromOffset(5,2); f.BorderSizePixel=0; f.BackgroundColor3=GOOD
-		f.Visible=false; f.Parent=P3
-		fpsBars[i]=f
+		if #fpsEvents>120 then table.remove(fpsEvents,1) end
 	end
-end
+	local fpsAB={phase="idle",duration=20,stageSamples={},resultA=nil,resultB=nil,lastError=nil}
+	local function roundAB(value)
+		return math.floor(value+.5)
+	end
+	local function medianSorted(values)
+		local n=#values
+		if n==0 then return nil end
+		if n%2==1 then return values[math.floor(n/2)+1] end
+		local mid=math.floor(n/2)
+		return (values[mid]+values[mid+1])/2
+	end
+	local function summarizeABWindow(samples,elapsed)
+		local fpsValues,pingValues={},{}
+		for _,sample in ipairs(samples) do
+			if type(sample.fps)=="number" and sample.fps>=0 then fpsValues[#fpsValues+1]=sample.fps end
+			if type(sample.ping)=="number" and sample.ping>=0 and sample.ping<=5000 then pingValues[#pingValues+1]=sample.ping end
+		end
+		if #fpsValues<8 then return nil end
+		table.sort(fpsValues)
+		table.sort(pingValues)
+		local pingMedian
+		if #pingValues>=math.max(8,math.ceil(#fpsValues*.6)) then pingMedian=medianSorted(pingValues) end
+		return {
+			median=medianSorted(fpsValues),
+			p10=fpsValues[math.max(1,math.ceil(#fpsValues*.1))],
+			minimum=fpsValues[1],
+			count=#fpsValues,
+			pingMedian=pingMedian,
+			pingCount=#pingValues,
+			elapsed=elapsed
+		}
+	end
+	local function formatABCompact(tag,result)
+		return string.format("%s: med %d • P10 %d • mín %d FPS",tag,roundAB(result.median),roundAB(result.p10),roundAB(result.minimum))
+	end
+	local function formatABReport(tag,result)
+		return string.format("%s: mediana %d FPS; P10 (10º percentil) %d FPS; mínimo %d FPS; n=%d; janela %.1f s.",tag,roundAB(result.median),roundAB(result.p10),roundAB(result.minimum),result.count,result.elapsed)
+	end
+	local function refreshFPSABInfo()
+		local phase=fpsAB.phase
+		fpsABBtn.Active=true
+		if phase=="idle" then
+			fpsABBtn.Text=fpsAB.lastError and "REPETIR A" or "MEDIR A (ANTES)"
+			fpsABInfo.Text="A/B: ~20 s por etapa. Mantenha cena/câmera iguais e mude só 1 opção. P10 = faixa baixa; ping separado se confiável. Observacional, não prova causa."..(fpsAB.lastError and ("\n"..fpsAB.lastError) or "")
+		elseif phase=="a_wait" then
+			fpsABBtn.Text="A: INICIANDO..."; fpsABBtn.Active=false
+			fpsABInfo.Text="A começa na próxima amostra. Mantenha a cena e a câmera estáveis."
+		elseif phase=="a_measure" or phase=="b_measure" then
+			local remaining=math.max(0,math.ceil(fpsAB.duration-(os.clock()-fpsAB.stageStart)))
+			local stage=phase=="a_measure" and "A" or "B"
+			fpsABBtn.Text=stage..": MEDINDO"; fpsABBtn.Active=false
+			fpsABInfo.Text=string.format("%s: ~%d s restantes • %d amostras. Mantenha cena/câmera estáveis.",stage,remaining,#fpsAB.stageSamples)
+		elseif phase=="await_b" then
+			fpsABBtn.Text=fpsAB.lastError and "REPETIR B" or "MEDIR B (DEPOIS)"
+			fpsABInfo.Text=formatABCompact("A",fpsAB.resultA).."\n"..(fpsAB.lastError or "Altere só 1 opção; mantenha a mesma cena/câmera e toque para medir B.")
+		elseif phase=="b_wait" then
+			fpsABBtn.Text="B: INICIANDO..."; fpsABBtn.Active=false
+			fpsABInfo.Text="B começa na próxima amostra. Mantenha a opção alterada e a mesma cena/câmera."
+		elseif phase=="complete" then
+			fpsABBtn.Text="NOVA COMPARAÇÃO"
+			local a,b=fpsAB.resultA,fpsAB.resultB
+			local lines={formatABCompact("A",a),formatABCompact("B",b),string.format("Δ B−A: med %+d • P10 %+d FPS",roundAB(b.median-a.median),roundAB(b.p10-a.p10))}
+			if a.pingMedian and b.pingMedian then
+				lines[#lines+1]=string.format("Ping separado: A %d → B %d ms",roundAB(a.pingMedian),roundAB(b.pingMedian))
+			else
+				lines[#lines+1]="Ping separado: leituras insuficientes."
+			end
+			lines[#lines+1]="Observacional; não prova causa."
+			fpsABInfo.Text=table.concat(lines,"\n")
+		end
+	end
+	local function startABStage()
+		if fpsAB.phase=="idle" or fpsAB.phase=="complete" then
+			fpsAB.resultA=nil; fpsAB.resultB=nil; fpsAB.lastError=nil; fpsAB.phase="a_wait"
+		elseif fpsAB.phase=="await_b" then
+			fpsAB.resultB=nil; fpsAB.lastError=nil; fpsAB.phase="b_wait"
+		else
+			return
+		end
+		fpsAB.stageSamples={}; fpsAB.stageStart=nil
+		refreshFPSABInfo()
+	end
+	local function updateABSample(sampleTime,fps,ping)
+		if fpsAB.phase=="a_wait" then
+			fpsAB.phase="a_measure"; fpsAB.stageStart=sampleTime; fpsAB.stageSamples={}
+			refreshFPSABInfo(); return
+		elseif fpsAB.phase=="b_wait" then
+			fpsAB.phase="b_measure"; fpsAB.stageStart=sampleTime; fpsAB.stageSamples={}
+			refreshFPSABInfo(); return
+		end
+		if fpsAB.phase~="a_measure" and fpsAB.phase~="b_measure" then return end
+		fpsAB.stageSamples[#fpsAB.stageSamples+1]={fps=fps,ping=ping}
+		local elapsed=sampleTime-fpsAB.stageStart
+		if elapsed>=fpsAB.duration then
+			local result=summarizeABWindow(fpsAB.stageSamples,elapsed)
+			if not result then
+				fpsAB.lastError="Poucas amostras de FPS; toque para repetir esta etapa."
+				if fpsAB.phase=="a_measure" then
+					fpsAB.resultA=nil; fpsAB.resultB=nil; fpsAB.phase="idle"
+				else
+					fpsAB.resultB=nil; fpsAB.phase="await_b"
+				end
+			elseif fpsAB.phase=="a_measure" then
+				fpsAB.resultA=result; fpsAB.lastError=nil; fpsAB.phase="await_b"
+			else
+				fpsAB.resultB=result; fpsAB.lastError=nil; fpsAB.phase="complete"
+			end
+		end
+		refreshFPSABInfo()
+	end
+	refreshFPSABInfo()
+	do
+		local l=lbl(P3,"FPS (últimos ~20s)",8,266,200,11,nil,9)
+		l.TextColor3=Color3.fromRGB(130,142,175)
+		for i=1,40 do
+			local f=Instance.new("Frame")
+			f.AnchorPoint=Vector2.new(0,1); f.Position=UDim2.fromOffset(8+(i-1)*7.1,335)
+			f.Size=UDim2.fromOffset(5,2); f.BorderSizePixel=0; f.BackgroundColor3=GOOD
+			f.Visible=false; f.Parent=P3
+			fpsBars[i]=f
+		end
+	end
 
-          
-local fpsCopyBtn=btn(P3,"COPIAR HISTÓRICO FPS COMPLETO",8,302,284,26,9)
-local fpsCopyMsg=lbl(P3,"",8,330,284,24,nil,9)
+	          
+local fpsCopyBtn=btn(P3,"COPIAR HISTÓRICO FPS COMPLETO",8,342,284,26,9)
+local fpsCopyMsg=lbl(P3,"",8,370,284,30,nil,9)
 fpsCopyMsg.TextColor3=UITheme.muted
 local X={}
 lbl(P5,"ESTILO DO HUB",8,0,200,12,nil,10)
@@ -2915,6 +3029,23 @@ for _,event in ipairs(fpsEvents) do
 end
 if eventCount==0 then lines[#lines+1]="Nenhum evento registrado a até 2,5 s das amostras deste histórico." end
 lines[#lines+1]="RAM, ping e jitter são observações associadas temporalmente; não comprovam a causa de mudanças de FPS."
+if fpsAB.resultA or fpsAB.resultB or fpsAB.lastError then
+	lines[#lines+1]=""
+	lines[#lines+1]="Medição A/B de FPS (~20 s por etapa):"
+	if fpsAB.resultA then lines[#lines+1]=formatABReport("A",fpsAB.resultA) end
+	if fpsAB.resultB then lines[#lines+1]=formatABReport("B",fpsAB.resultB) end
+	if fpsAB.resultA and fpsAB.resultB then
+		lines[#lines+1]=string.format("Diferença B−A: mediana %+d FPS; P10 %+d FPS.",roundAB(fpsAB.resultB.median-fpsAB.resultA.median),roundAB(fpsAB.resultB.p10-fpsAB.resultA.p10))
+		if fpsAB.resultA.pingMedian and fpsAB.resultB.pingMedian then
+			lines[#lines+1]=string.format("Ping mediano separado (não compõe FPS): A %.0f ms (n=%d) → B %.0f ms (n=%d).",fpsAB.resultA.pingMedian,fpsAB.resultA.pingCount,fpsAB.resultB.pingMedian,fpsAB.resultB.pingCount)
+		else
+			lines[#lines+1]="Ping separado não incluído: leituras insuficientes em uma ou ambas as etapas."
+		end
+	else
+		lines[#lines+1]=fpsAB.lastError or "Etapa B ainda não concluída."
+	end
+	lines[#lines+1]="P10 é o 10º percentil da faixa baixa; o mínimo é uma única amostra. Comparação observacional, não prova causalidade."
+end
 return table.concat(lines,"\n")
 end
 updateStats=function(dt)
@@ -2957,6 +3088,7 @@ local sampleTime=os.clock()
 local previousSample=fpsSamples[#fpsSamples]
 local sampleInterval=previousSample and (sampleTime-previousSample.time) or nil
 fpsSamples[#fpsSamples+1]={time=sampleTime,interval=sampleInterval,window=win,fps=fps,ram=ok and mem or nil,ping=ping,jitter=jitter}
+updateABSample(sampleTime,fps,ping)
 if #fpsSamples>40 then table.remove(fpsSamples,1) end
 local oldestEventTime=fpsSamples[1].time-2.5
 while fpsEvents[1] and fpsEvents[1].time<oldestEventTime do table.remove(fpsEvents,1) end
@@ -3334,6 +3466,7 @@ if not report then fpsCopyMsg.Text="Aguardando amostras de FPS..."; return end
 local copied=SV.copyFPSReport(report)
 fpsCopyMsg.Text=copied and "✓ Histórico FPS completo copiado" or "✗ setclipboard indisponível"
 end)
+connect(fpsABBtn.Activated,startABStage)
 connect(V.scan.Activated,function() SV.scan() end)
 connect(V.rejoinSame.Activated,function() SV.rejoinSame() end)
 connect(V.goXYZ.Activated,function()
