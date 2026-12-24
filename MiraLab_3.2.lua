@@ -966,7 +966,7 @@ local function readCfgFile()
 	if ok2 and type(d)=="table" then return d end
 end
 local AUTO_HUB_FILE="MiraLab_AutoHub.lua"
-local AUTO_HUB_URL="https://raw.githubusercontent.com/oqdjaboeubotaqui-web/crosshair-hub-roblox/main/MiraLab_3.2.lua"
+local AUTO_HUB_URL="https://raw.githubusercontent.com/oqdjaboeubotoaqui-web/miralab-3.1/main/MiraLab_3.2.lua"
 local function queueHub()
 	if type(writefile)~="function" or type(readfile)~="function" then
 		return false,"readfile/writefile indisponíveis; AutoHub exige suporte a arquivos"
