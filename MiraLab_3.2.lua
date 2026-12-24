@@ -2270,7 +2270,7 @@ for i=1,#TAB_NAMES do
 		local f
 			if i==2 or i==3 or i==4 or i==5 or i==6 then
 				f=Instance.new("ScrollingFrame")
-				f.CanvasSize=UDim2.fromOffset(0,i==2 and 350 or (i==3 and 700 or (i==4 and 284 or (i==5 and 810 or 552))))
+				f.CanvasSize=UDim2.fromOffset(0,i==2 and 350 or (i==3 and 744 or (i==4 and 284 or (i==5 and 810 or 552))))
 			f.ScrollBarThickness=3; f.BorderSizePixel=0; f.ScrollingDirection=Enum.ScrollingDirection.Y
 		else
 			f=Instance.new("Frame")
@@ -2284,7 +2284,7 @@ local P1,P2,P3,P5,P6,P7=pages[1],pages[2],pages[3],pages[4],pages[5],pages[6]
 local P4s=P3
 P3=Instance.new("Frame")
 P3.Name="SisBox"; P3.BackgroundTransparency=1; P3.Position=UDim2.fromOffset(0,268)
-P3.Size=UDim2.fromOffset(300,408); P3.Parent=P4s
+P3.Size=UDim2.fromOffset(300,456); P3.Parent=P4s
 
            
 local prevBtn=btn(P1,"◀",8,0,34,28,12)
@@ -2353,8 +2353,8 @@ local statsLabel=lbl(P3,"",8,66,284,80,nil,10)
 statsLabel.TextColor3=Color3.fromRGB(190,200,225)
 statsLabel.TextYAlignment=Enum.TextYAlignment.Top
 local resetAllBtn=btn(P3,"RESTAURAR PADRÕES",8,150,284,26,10)
-local fpsABBtn=btn(P3,"MEDIR A (ANTES)",8,182,284,26,9)
-local fpsABInfo=lbl(P3,"A/B: ~20 s por etapa. Mantenha cena/câmera iguais e mude só 1 opção. Ping separado quando confiável; resultado observacional.",8,211,284,54,nil,8)
+local fpsABBtn=btn(P3,"MEDIR A (ANTES)",8,182,284,40,9)
+local fpsABInfo=lbl(P3,"A/B: ~20 s por etapa. Mantenha cena/câmera iguais e mude só 1 opção. Ping separado quando confiável; resultado observacional.",8,226,284,84,nil,8)
 fpsABInfo.TextColor3=Color3.fromRGB(150,162,192)
 fpsABInfo.TextYAlignment=Enum.TextYAlignment.Top
 fpsABInfo.TextSize=8
@@ -2478,11 +2478,11 @@ markFPSActivity=function(name,detail)
 	end
 	refreshFPSABInfo()
 	do
-		local l=lbl(P3,"FPS (últimos ~20s)",8,266,200,11,nil,9)
+		local l=lbl(P3,"FPS (últimos ~20s)",8,314,200,11,nil,9)
 		l.TextColor3=Color3.fromRGB(130,142,175)
 		for i=1,40 do
 			local f=Instance.new("Frame")
-			f.AnchorPoint=Vector2.new(0,1); f.Position=UDim2.fromOffset(8+(i-1)*7.1,335)
+			f.AnchorPoint=Vector2.new(0,1); f.Position=UDim2.fromOffset(8+(i-1)*7.1,383)
 			f.Size=UDim2.fromOffset(5,2); f.BorderSizePixel=0; f.BackgroundColor3=GOOD
 			f.Visible=false; f.Parent=P3
 			fpsBars[i]=f
@@ -2490,8 +2490,8 @@ markFPSActivity=function(name,detail)
 	end
 
 	          
-local fpsCopyBtn=btn(P3,"COPIAR HISTÓRICO FPS COMPLETO",8,342,284,26,9)
-local fpsCopyMsg=lbl(P3,"",8,370,284,30,nil,9)
+local fpsCopyBtn=btn(P3,"COPIAR HISTÓRICO FPS COMPLETO",8,390,284,26,9)
+local fpsCopyMsg=lbl(P3,"",8,418,284,30,nil,9)
 fpsCopyMsg.TextColor3=UITheme.muted
 local X={}
 lbl(P5,"ESTILO DO HUB",8,0,200,12,nil,10)
