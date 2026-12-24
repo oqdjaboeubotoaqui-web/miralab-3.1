@@ -762,8 +762,7 @@ local function restoreGfx()
 	gfx.snap=nil; gfx.P=nil
 	if s then
 		for obj,rec in pairs(s.objects) do
-			if obj.Parent then
-				local applied=s.applied[obj]
+			local applied=s.applied[obj]
 				if applied then
 					for prop,val in pairs(rec) do
 						local expected=applied[prop]
@@ -774,7 +773,6 @@ local function restoreGfx()
 						end
 					end
 				end
-			end
 		end
 				for prop,val in pairs(s.lighting) do
 					local expected=s.lightingApplied[prop]
@@ -1106,7 +1104,7 @@ end
                                                                            
 MV=(function()
 	local M={on={},msg="Pronto",saved=nil,list={},idx=1,up=false,down=false}
-	local KEYS={"speed","fly","jump","grav","fov","noclip","ijump","ctp","antivoid","shiftlock","zoom","fullbright","nofog","espAll","esp","spec","antifling"}
+	local KEYS={"speed","fly","jump","grav","fov","noclip","ijump","ctp","antivoid","uppercut","shiftlock","zoom","fullbright","nofog","espAll","esp","spec","antifling"}
 	for _,k in ipairs(KEYS) do M.on[k]=false end
 	local orig,ncSet,esp,espConns={},{},{},{}
 	local lastSafe
@@ -1115,6 +1113,44 @@ MV=(function()
 	local S={}
 	local rayP=RaycastParams.new(); rayP.FilterType=Enum.RaycastFilterType.Exclude
 	local Teleport=game:GetService("TeleportService")
+	local uppercutKeyDown=false
+	local uppercutInputMode=nil
+	local virtualInput
+
+	local function releaseUppercutKey()
+		if not uppercutKeyDown then return end
+		if uppercutInputMode=="executor" then
+			if type(keyrelease)=="function" then pcall(keyrelease,0x20) end
+		elseif uppercutInputMode=="virtual" and virtualInput then
+			pcall(function() virtualInput:SendKeyEvent(false,Enum.KeyCode.Space,false,game) end)
+		end
+		uppercutKeyDown=false
+		uppercutInputMode=nil
+		virtualInput=nil
+	end
+
+	local function pressUppercutKey()
+		if uppercutKeyDown then return true end
+		if type(keypress)=="function" and type(keyrelease)=="function" then
+			local ok=pcall(keypress,0x20)
+			if ok then
+				uppercutInputMode="executor"
+				uppercutKeyDown=true
+				return true
+			end
+		end
+		local ok,service=pcall(function() return game:GetService("VirtualInputManager") end)
+		if ok and service then
+			local sent=pcall(function() service:SendKeyEvent(true,Enum.KeyCode.Space,false,game) end)
+			if sent then
+				virtualInput=service
+				uppercutInputMode="virtual"
+				uppercutKeyDown=true
+				return true
+			end
+		end
+		return false
+	end
 
 	local function getChar()
 		local c=player.Character
@@ -1294,6 +1330,19 @@ MV=(function()
 	function S.ijump(on) M.on.ijump=on end
 	function S.ctp(on) M.on.ctp=on end
 	function S.antivoid(on) M.on.antivoid=on; lastSafe=nil end
+	function S.uppercut(on)
+		if on then
+			if pressUppercutKey() then
+				M.on.uppercut=true
+			else
+				M.on.uppercut=false
+				say("Uppercut: simulação de Espaço indisponível")
+			end
+		else
+			M.on.uppercut=false
+			releaseUppercutKey()
+		end
+	end
 	function S.zoom(on)
 		M.on.zoom=on
 		if on then
@@ -1501,6 +1550,7 @@ MV=(function()
 	end
 	function M.cleanup()
 		pcall(M.resetAll)
+		pcall(releaseUppercutKey)
 		
 		pcall(function() lockBtn:Destroy() end)
 	end
@@ -2178,7 +2228,7 @@ local alVac=btn(P2,"VACUUM",8,250,140,26,10)
 local gfxInfo=lbl(P2,"",152,250,140,26,nil,9)
 gfxInfo.TextColor3=Color3.fromRGB(170,180,210)
 local tTextures=btn(P2,"",8,312,284,26,10)
-local tTexturesSw=UIFX.switch(tTextures,"REMOVER TEXTURAS (ANTI-LAG)")
+local tTexturesSw=UIFX.switch(tTextures,"TEXTURAS DE PLÁSTICO")
 
                                  
 local editBtn=btn(P3,"MOVER",8,0,92,28)
@@ -2335,7 +2385,7 @@ secLabel(P6,"FÍSICA",238)
 mvToggle(P6,"jump","PULO",8,252,92); mvToggle(P6,"grav","GRAVIDADE",104,252,92); mvToggle(P6,"ijump","PULO INF.",200,252,92)
 mvSlider(P6,282,"FORÇA DO PULO",0,250,"jumpVal")
 mvSlider(P6,320,"GRAVIDADE",0,400,"gravVal")
-mvToggle(P6,"antifling","ANTI-FLING",104,360,92); mvToggle(P6,"antivoid","ANTI-VOID",200,360,92)
+mvToggle(P6,"antifling","ANTI-FLING",8,360,92); mvToggle(P6,"uppercut","UPPERCUT",104,360,92); mvToggle(P6,"antivoid","ANTI-VOID",200,360,92)
 secLabel(P6,"TELEPORTE",394)
 mvToggle(P6,"ctp","TP TOQUE",8,408,92)
 V.savePos=btn(P6,"SALVAR POS",104,408,92,26,10)
@@ -2864,7 +2914,7 @@ local function simple(key,rebuild)
 end
 local function subToggle(k)
 	config[k]=not config[k]
-	local graphicNames={stripParticles="PARTÍCULAS",stripShadows="SOMBRAS",stripEffects="EFEITOS",stripWater="ÁGUA",stripTextures="TEXTURAS"}
+	local graphicNames={stripParticles="PARTÍCULAS",stripShadows="SOMBRAS",stripEffects="EFEITOS",stripWater="ÁGUA",stripTextures="TEXTURAS DE PLÁSTICO"}
 	markFPSActivity("GRÁFICOS "..(graphicNames[k] or tostring(k)),config[k] and "ativados" or "desativados")
 	if config.profile~=0 or k=="stripTextures" then applyProfile() end
 	updateUI(); persist()
