@@ -80,15 +80,15 @@ local DEFAULTS = {
 	profile=0,quality=5,savedQuality=false,
 	stripParticles=true,stripShadows=true,stripEffects=true,stripWater=true,stripTextures=false,iyAntiLag=false,
 	eco=false,autoPerf=false,netSaver=true,
-	                                                                 
+
 	grade=1,
-	                                  
-	theme=1,themeVersion=2,uiVersion=2,hubAlpha=.15,rot=0,teamColor=true,lowHp=true,slot1="",slot2="",slot3="",slot4="",
+
+	theme=1,themeVersion=2,uiVersion=2,hubAlpha=.15,rot=0,teamColor=true,lowHp=true,
 	                                                   
 	speedVal=70,speedMode=1,flyVal=90,jumpVal=100,gravVal=80,fovVal=95,
 	lockBtn=false,menuHotkey=true,
 	autoReconnect=false,
-	autoCleanInterval=60,fpsReportDetail=false,
+	autoCleanInterval=60,
 	mobileDock=false,mobileDockKeepOpen=true,mobileDockSide=1,mobileDockAction1="speed",mobileDockAction2="fly",mobileDockAction3="shiftlock",dockActionsVersion=2,
 }
 local config = table.clone(DEFAULTS)
@@ -2269,7 +2269,7 @@ for i=1,#TAB_NAMES do
 	local f
 		if i==2 or i==3 or i==4 or i==5 or i==6 then
 			f=Instance.new("ScrollingFrame")
-			f.CanvasSize=UDim2.fromOffset(0,i==2 and 380 or (i==3 and 640 or (i==4 and 410 or (i==5 and 810 or 632))))
+			f.CanvasSize=UDim2.fromOffset(0,i==2 and 350 or (i==3 and 640 or (i==4 and 284 or (i==5 and 810 or 552))))
 		f.ScrollBarThickness=3; f.BorderSizePixel=0; f.ScrollingDirection=Enum.ScrollingDirection.Y
 	else
 		f=Instance.new("Frame")
@@ -2323,28 +2323,24 @@ local profNext=btn(P2,"▶",258,16,34,30,12)
 profName.AutoButtonColor=false
 local profDesc=lbl(P2,"",8,48,284,28,nil,10)
 profDesc.TextColor3=Color3.fromRGB(170,180,210)
-local tPart=btn(P2,"PART",8,80,68,26,10)
-local tSomb=btn(P2,"SOMB",80,80,68,26,10)
-local tEfx=btn(P2,"EFX",152,80,68,26,10)
-local tWater=btn(P2,"ÁGUA",224,80,68,26,10)
-local qDown,qLabel,qUp=stepper(P2,110,"")
-local savedQBtn=btn(P2,"SALVAR QUAL.",8,140,140,26,10)
-local autoBtn=btn(P2,"AUTO-PERFIL",152,140,140,26,10)
-local ecoBtn=btn(P2,"ECONOMIA",8,170,284,26,10)
-                
-lbl(P2,"CORREÇÃO DE COR",8,200,200,12,nil,10)
-local gradePrev=btn(P2,"◀",8,216,34,26,12)
-local gradeName=btn(P2,"Nenhuma",46,216,208,26,11)
-local gradeNext=btn(P2,"▶",258,216,34,26,12)
-gradeName.AutoButtonColor=false
-                       
-local alVac=btn(P2,"VACUUM",8,250,140,26,10)
-local gfxInfo=lbl(P2,"",152,250,140,26,nil,9)
-gfxInfo.TextColor3=Color3.fromRGB(170,180,210)
-local tTextures=btn(P2,"",8,312,284,26,10)
-local tTexturesSw=UIFX.switch(tTextures,"TEXTURAS DE PLÁSTICO")
-local tIYAntiLag=btn(P2,"",8,342,284,26,10)
-local tIYAntiLagSw=UIFX.switch(tIYAntiLag,"ANTI-LAG DO YIELD")
+	local qDown,qLabel,qUp=stepper(P2,80,"")
+	local savedQBtn=btn(P2,"SALVAR QUAL.",8,110,140,26,10)
+	local autoBtn=btn(P2,"AUTO-PERFIL",152,110,140,26,10)
+	local ecoBtn=btn(P2,"ECONOMIA",8,140,284,26,10)
+
+	lbl(P2,"CORREÇÃO DE COR",8,170,200,12,nil,10)
+	local gradePrev=btn(P2,"◀",8,186,34,26,12)
+	local gradeName=btn(P2,"Nenhuma",46,186,208,26,11)
+	local gradeNext=btn(P2,"▶",258,186,34,26,12)
+	gradeName.AutoButtonColor=false
+
+	local alVac=btn(P2,"VACUUM",8,220,140,26,10)
+	local gfxInfo=lbl(P2,"",152,220,140,26,nil,9)
+	gfxInfo.TextColor3=Color3.fromRGB(170,180,210)
+	local tTextures=btn(P2,"",8,282,284,26,10)
+	local tTexturesSw=UIFX.switch(tTextures,"TEXTURAS DE PLÁSTICO")
+	local tIYAntiLag=btn(P2,"",8,312,284,26,10)
+	local tIYAntiLagSw=UIFX.switch(tIYAntiLag,"ANTI-LAG DO YIELD")
 
                                  
 local editBtn=btn(P3,"MOVER",8,0,92,28)
@@ -2379,27 +2375,22 @@ do
 end
 
           
-local fpsCopyBtn=btn(P3,"COPIAR GRÁFICO + VARIAÇÕES",8,302,284,26,9)
+local fpsCopyBtn=btn(P3,"COPIAR HISTÓRICO FPS COMPLETO",8,302,284,26,9)
 local fpsCopyMsg=lbl(P3,"",8,330,284,24,nil,9)
 fpsCopyMsg.TextColor3=UITheme.muted
-local X={save={},load={}}
+local X={}
 lbl(P5,"ESTILO DO HUB",8,0,200,12,nil,10)
 X.themeD,X.themeL,X.themeU=stepper(P5,14,"")
-lbl(P5,"SLOTS DE MIRA",8,46,284,12,nil,10)
-for i=1,4 do
-	local col=(i-1)%2; local row=math.floor((i-1)/2); local x=8+col*144; local y=60+row*30
-	X.save[i]=btn(P5,"SALVAR "..i,x,y,140,26,9)
-	X.load[i]=btn(P5,"",x,y+30,140,26,9)
-end
-X.team=btn(P5,"COR AMIGO",8,184,140,26,10)
-X.hp=btn(P5,"ALERTA HP",152,184,140,26,10)
-X.rotD,X.rotL,X.rotU=stepper(P5,214,"")
-X.alD,X.alL,X.alU=stepper(P5,244,"")
-X.saveFile=btn(P5,"SALVAR JSON",8,274,140,28,10)
-X.loadFile=btn(P5,"CARREGAR JSON",152,274,140,28,10)
-X.fileMsg=lbl(P5,"Arquivo: workspace/CrosshairHub_Config.json",8,306,284,26,nil,9)
+lbl(P5,"OPÇÕES DO HUB",8,46,284,12,nil,10)
+X.team=btn(P5,"COR AMIGO",8,60,140,26,10)
+X.hp=btn(P5,"ALERTA HP",152,60,140,26,10)
+X.rotD,X.rotL,X.rotU=stepper(P5,90,"")
+X.alD,X.alL,X.alU=stepper(P5,120,"")
+X.saveFile=btn(P5,"SALVAR JSON",8,150,140,28,10)
+X.loadFile=btn(P5,"CARREGAR JSON",152,150,140,28,10)
+X.fileMsg=lbl(P5,"Arquivo: workspace/CrosshairHub_Config.json",8,182,284,26,nil,9)
 X.fileMsg.TextColor3=Color3.fromRGB(130,142,175); X.fileMsg.TextYAlignment=Enum.TextYAlignment.Top
-X.info=lbl(P5,"MiraLab 3.2 • Créditos: Cue, Claude e Qwen",8,336,284,24,nil,9)
+X.info=lbl(P5,"MiraLab 3.2 • Créditos: Cue, Claude e Qwen",8,212,284,24,nil,9)
 X.info.TextColor3=Color3.fromRGB(170,180,210); X.info.TextYAlignment=Enum.TextYAlignment.Top
 
                                                                 
@@ -2412,9 +2403,9 @@ local function mvToggle(parent,key,text,x,y,w)
 	connect(b.Activated,function() MV.toggle(key) end)
 	return b
 end
-mvToggle(P2,"fullbright","LUZ TOTAL",8,282,140); mvToggle(P2,"nofog","SEM NÉVOA",152,282,140)
+mvToggle(P2,"fullbright","LUZ TOTAL",8,252,140); mvToggle(P2,"nofog","SEM NÉVOA",152,252,140)
 mvToggle(P1,"shiftlock","SHIFT LOCK",8,282,140)
-mvToggle(P5,"uppercut","UPPERCUT",8,366,284)
+mvToggle(P5,"uppercut","UPPERCUT",8,242,284)
 V.lockTog=btn(P1,"BOTÃO NA TELA",152,282,140,26,10)
 local function mvSlider(parent,y,title,min,max,key,fmt)
 	local s={}
@@ -2554,22 +2545,14 @@ V.unload.BackgroundColor3=Color3.fromRGB(110,30,40)
 V.hMsg=infoLabel(P7,8,290,284,30,9)
 secLabel(P7,"ATALHO",322)
 V.hotkey=btn(P7,"ATALHO F6",8,336,284,26,10)
-secLabel(P7,"RELATÓRIO FPS (OPCIONAL)",372)
-V.fpsDetail=btn(P7,"",8,386,284,26,10)
-V.fpsDetailSw=UIFX.switch(V.fpsDetail,"HISTÓRICO COMPLETO")
-V.fpsDetailInfo=infoLabel(P7,8,416,284,40,9)
-V.fpsDetailInfo.Text="Quando ligado, inclui cada variação relevante e os sinais medidos no mesmo intervalo."
-secLabel(P7,"DOCK MÓVEL",464)
-V.dockToggle=btn(P7,"",8,478,284,26,10)
+secLabel(P7,"DOCK MÓVEL",372)
+V.dockToggle=btn(P7,"",8,386,284,26,10)
 V.dockToggleSw=UIFX.switch(V.dockToggle,"DOCK DE UMA MÃO")
-V.dockSide=btn(P7,"",8,508,284,26,10)
-V.dockActionButtons={}
-for i=1,3 do
-	V.dockActionButtons[i]=btn(P7,"",8+(i-1)*96,538,92,30,8)
-end
-V.dockInfo=infoLabel(P7,8,572,284,24,9)
-V.dockInfo.Text="Toque para mudar ações; escolha o lado neste controle."
-V.dockKeepOpen=btn(P7,"",8,600,284,26,10)
+V.dockSide=btn(P7,"",8,416,284,26,10)
+V.dockEdit=btn(P7,"EDITAR DOCK",8,446,284,26,10)
+V.dockInfo=infoLabel(P7,8,478,284,24,9)
+V.dockInfo.Text="Defina uma ação por slot no editor; escolha o lado neste controle."
+V.dockKeepOpen=btn(P7,"",8,508,284,26,10)
 V.dockKeepOpenSw=UIFX.switch(V.dockKeepOpen,"MANTER COM HUB FECHADO")
 
 local dockFrame=Instance.new("Frame")
@@ -2585,6 +2568,96 @@ for i=1,3 do
 	b.ZIndex=21
 	dockButtons[i]=b
 end
+
+local selectedDockSlot=1
+local dockEditorBackdrop=Instance.new("TextButton")
+dockEditorBackdrop.Name="DockEditorBackdrop"; dockEditorBackdrop.Size=UDim2.fromScale(1,1)
+dockEditorBackdrop.BackgroundColor3=Color3.fromRGB(0,0,0); dockEditorBackdrop.BackgroundTransparency=.42
+dockEditorBackdrop.Text=""; dockEditorBackdrop.AutoButtonColor=false; dockEditorBackdrop.ZIndex=40
+dockEditorBackdrop.Visible=false; dockEditorBackdrop.Parent=gui
+local dockEditorPanel=Instance.new("Frame")
+dockEditorPanel.Name="DockEditor"; dockEditorPanel.AnchorPoint=Vector2.new(.5,.5)
+dockEditorPanel.Position=UDim2.fromScale(.5,.5); dockEditorPanel.Size=UDim2.fromOffset(284,340)
+dockEditorPanel.BackgroundColor3=DARK; dockEditorPanel.BackgroundTransparency=.04
+dockEditorPanel.BorderSizePixel=0; dockEditorPanel.ClipsDescendants=true; dockEditorPanel.ZIndex=41
+dockEditorPanel:SetAttribute("MiraThemeRole","surface"); dockEditorPanel.Visible=false; dockEditorPanel.Parent=gui
+corner(dockEditorPanel,12)
+local dockEditorStroke=Instance.new("UIStroke")
+dockEditorStroke.Color=UITheme.border; dockEditorStroke.Transparency=.35; dockEditorStroke.Thickness=1
+dockEditorStroke:SetAttribute("MiraThemeRole","border"); dockEditorStroke.Parent=dockEditorPanel
+local dockEditorTitle=lbl(dockEditorPanel,"EDITAR DOCK",8,8,208,20,nil,12)
+dockEditorTitle.ZIndex=42
+local dockEditorClose=btn(dockEditorPanel,"FECHAR",220,8,56,26,8)
+dockEditorClose.ZIndex=42
+local dockEditorStatus=lbl(dockEditorPanel,"",8,84,268,18,nil,9)
+dockEditorStatus.ZIndex=42
+local updateDockEditor
+local dockSlotButtons={}
+for i=1,3 do
+	local slot=i
+	local b=btn(dockEditorPanel,"SLOT "..slot,8+(slot-1)*91,54,85,28,9)
+	b.ZIndex=42; dockSlotButtons[slot]=b
+	connect(b.Activated,function() selectedDockSlot=slot; updateDockEditor() end)
+end
+local dockEditorList=Instance.new("ScrollingFrame")
+dockEditorList.Name="DockActionList"; dockEditorList.Position=UDim2.fromOffset(8,106)
+dockEditorList.Size=UDim2.new(1,-16,0,226); dockEditorList.BackgroundTransparency=1
+dockEditorList.BorderSizePixel=0; dockEditorList.ScrollBarThickness=4
+dockEditorList.ScrollingDirection=Enum.ScrollingDirection.Y; dockEditorList.CanvasSize=UDim2.fromOffset(0,#DOCK_ACTIONS*32+4)
+dockEditorList.ZIndex=42; dockEditorList.Parent=dockEditorPanel
+local dockEditorActions={}
+updateDockEditor=function()
+	local current=DOCK_ACTION_BY_ID[config["mobileDockAction"..selectedDockSlot]] or DOCK_ACTION_BY_ID[DEFAULTS["mobileDockAction"..selectedDockSlot]]
+	dockEditorStatus.Text=string.format("Slot %d atual: %s",selectedDockSlot,current.label)
+	for i,b in ipairs(dockSlotButtons) do
+		local selected=i==selectedDockSlot
+		b.BackgroundColor3=selected and BLUE or DARK
+		b:SetAttribute("MiraThemeRole",selected and "accent" or "button")
+	end
+	for _,entry in ipairs(dockEditorActions) do
+		local selected=entry.action.id==config["mobileDockAction"..selectedDockSlot]
+		entry.button.Text=(selected and "✓  " or "   ")..entry.action.label
+		entry.button.BackgroundColor3=selected and GREEN or DARK
+		entry.button:SetAttribute("MiraThemeRole",selected and "accent" or "button")
+	end
+end
+for i,action in ipairs(DOCK_ACTIONS) do
+	local actionId=action.id
+	local actionLabel=action.label
+	local b=btn(dockEditorList,action.label,4,(i-1)*32+2,252,28,10)
+	b.TextXAlignment=Enum.TextXAlignment.Left; b.ZIndex=43
+	local entry={button=b,action=action}; dockEditorActions[i]=entry
+	connect(b.Activated,function()
+		local slot=selectedDockSlot
+		config["mobileDockAction"..slot]=actionId
+		markFPSActivity("AÇÃO DOCK SLOT "..slot,actionLabel)
+		persist(); updateUI()
+	end)
+end
+local function layoutDockEditor()
+	local cam=Workspace.CurrentCamera
+	local viewport=cam and cam.ViewportSize or Vector2.new(390,844)
+	local width=math.min(284,math.max(200,viewport.X-16))
+	local height=math.min(340,math.max(220,viewport.Y-24))
+	dockEditorPanel.Size=UDim2.fromOffset(width,height)
+	dockEditorTitle.Size=UDim2.new(1,-76,0,20)
+	dockEditorClose.Position=UDim2.new(1,-64,0,8)
+	dockEditorStatus.Size=UDim2.new(1,-16,0,18)
+	local slotWidth=(width-28)/3
+	for i,b in ipairs(dockSlotButtons) do
+		b.Position=UDim2.fromOffset(8+(i-1)*(slotWidth+6),54)
+		b.Size=UDim2.fromOffset(slotWidth,28)
+	end
+	dockEditorList.Size=UDim2.new(1,-16,0,math.max(88,height-114))
+	for _,entry in ipairs(dockEditorActions) do entry.button.Size=UDim2.new(1,-8,0,28) end
+end
+local function setDockEditorVisible(visible)
+	dockEditorBackdrop.Visible=visible
+	dockEditorPanel.Visible=visible
+	if visible then layoutDockEditor(); updateDockEditor() end
+end
+connect(dockEditorBackdrop.Activated,function() setDockEditorVisible(false) end)
+connect(dockEditorClose.Activated,function() setDockEditorVisible(false) end)
 
 local function safeDockBounds()
 local cam=Workspace.CurrentCamera
@@ -2623,17 +2696,7 @@ for i,b in ipairs(dockButtons) do
 	local actionIndex=i
 	connect(b.Activated,function() runDockAction(actionIndex) end)
 end
-for i,b in ipairs(V.dockActionButtons) do
-	local actionIndex=i
-	connect(b.Activated,function()
-		local key="mobileDockAction"..actionIndex
-		local current=config[key]
-		local index=1
-		for n,action in ipairs(DOCK_ACTIONS) do if action.id==current then index=n; break end end
-			config[key]=DOCK_ACTIONS[index%#DOCK_ACTIONS+1].id
-			updateUI(); persist()
-		end)
-	end
+connect(V.dockEdit.Activated,function() setDockEditorVisible(true) end)
 connect(V.dockToggle.Activated,function()
 	config.mobileDock=not config.mobileDock
 	markFPSActivity("DOCK MÓVEL",config.mobileDock and "ativada" or "desativada")
@@ -2799,8 +2862,7 @@ lines[#lines+1]="Variações relevantes observadas (limiar: 10% ou 4 FPS):"
 if #changes==0 then
 lines[#lines+1]="Nenhuma variação relevante detectada neste histórico."
 else
-local first=config.fpsReportDetail and 1 or #changes
-for i=first,#changes do lines[#lines+1]=changes[i] end
+for i=1,#changes do lines[#lines+1]=changes[i] end
 end
 lines[#lines+1]="Eventos próximos às amostras (coincidência temporal; não comprova causa):"
 local eventCount=0
@@ -2928,8 +2990,6 @@ updateUI=function()
 	profName.Text=string.format("%d/%d %s",config.profile,PROFILE_COUNT,P.name)
 	profName.BackgroundColor3=config.profile==0 and DARK or (config.profile==3 and Color3.fromRGB(120,70,200) or GREEN)
 	profDesc.Text=P.desc
-	sub(tPart,config.stripParticles,"PART"); sub(tSomb,config.stripShadows,"SOMB")
-	sub(tEfx,config.stripEffects,"EFX"); sub(tWater,config.stripWater,"ÁGUA")
 	tTexturesSw:set(config.stripTextures)
 		tIYAntiLagSw:set(config.iyAntiLag)
 	qLabel.Text=config.profile==0 and "QUALIDADE (escolha um perfil)" or ("QUALIDADE "..config.quality)
@@ -2952,13 +3012,8 @@ updateUI=function()
 	hubBtn.BackgroundColor3=(config.open and not config.compact) and GREEN or DARK
 	if config.tab==3 then refreshStatsLabel() end
 
-	            
+
 	X.themeL.Text=string.format("%d/%d %s",config.theme,#THEMES,THEMES[config.theme].name)
-		for i=1,4 do
-			local has=config["slot"..i]~=""
-			X.load[i].Text=has and ("CARREGAR "..i) or ("VAZIO "..i)
-		X.load[i].BackgroundColor3=has and BLUE or DARK
-	end
 	sub(X.team,config.teamColor,"COR AMIGO"); sub(X.hp,config.lowHp,"ALERTA HP")
 	X.rotL.Text=string.format("GIRO DA MIRA %d°",config.rot)
 	X.alL.Text=string.format("TRANSP. HUB %d%%",math.floor(config.hubAlpha*100+.5))
@@ -2967,18 +3022,14 @@ updateUI=function()
 	MV.lockVisual()
 	SV.on.autohub=(config.autoReconnect==true)
 		for k,t in pairs(V.tog2) do t.sw:set(SV.on[k]) end
-		V.fpsDetailSw:set(config.fpsReportDetail)
 			V.dockToggleSw:set(config.mobileDock)
 			V.dockSide.Text="LADO: "..(config.mobileDockSide==1 and "ESQUERDO" or "DIREITO")
 			V.dockSide.BackgroundColor3=BLUE
+			V.dockEdit.BackgroundColor3=BLUE
 			V.dockKeepOpenSw:set(config.mobileDockKeepOpen)
 			dockFrame.BackgroundColor3=DARK
-			for i,b in ipairs(V.dockActionButtons) do
-			local action=DOCK_ACTION_BY_ID[config["mobileDockAction"..i]] or DOCK_ACTION_BY_ID[DEFAULTS["mobileDockAction"..i]]
-			b.Text=string.format("%d: %s",i,action.label)
-			b.BackgroundColor3=action.toggle and MV.on[action.toggle] and GREEN or DARK
-		end
-		for i,b in ipairs(dockButtons) do
+			updateDockEditor()
+			for i,b in ipairs(dockButtons) do
 			local action=DOCK_ACTION_BY_ID[config["mobileDockAction"..i]] or DOCK_ACTION_BY_ID[DEFAULTS["mobileDockAction"..i]]
 			b.Text=action.label
 			b.BackgroundColor3=action.toggle and MV.on[action.toggle] and GREEN or DARK
@@ -3032,7 +3083,7 @@ local function simple(key,rebuild)
 end
 local function subToggle(k)
 	config[k]=not config[k]
-	local graphicNames={stripParticles="PARTÍCULAS",stripShadows="SOMBRAS",stripEffects="EFEITOS",stripWater="ÁGUA",stripTextures="TEXTURAS DE PLÁSTICO",iyAntiLag="ANTI-LAG DO YIELD"}
+	local graphicNames={stripTextures="TEXTURAS DE PLÁSTICO",iyAntiLag="ANTI-LAG DO YIELD"}
 	markFPSActivity("GRÁFICOS "..(graphicNames[k] or tostring(k)),config[k] and "ativados" or "desativados")
 	if config.profile~=0 or k=="stripTextures" or k=="iyAntiLag" then applyProfile() end
 	updateUI(); persist()
@@ -3078,10 +3129,6 @@ end)
 
 connect(profPrev.Activated,function() setProfile((config.profile-1)%(PROFILE_COUNT+1)) end)
 connect(profNext.Activated,function() setProfile((config.profile+1)%(PROFILE_COUNT+1)) end)
-connect(tPart.Activated,function() subToggle("stripParticles") end)
-connect(tSomb.Activated,function() subToggle("stripShadows") end)
-connect(tEfx.Activated,function() subToggle("stripEffects") end)
-connect(tWater.Activated,function() subToggle("stripWater") end)
 connect(tTextures.Activated,function() subToggle("stripTextures") end)
 connect(tIYAntiLag.Activated,function() subToggle("iyAntiLag") end)
 connect(qDown.Activated,function() setQ(-1) end)
@@ -3196,29 +3243,6 @@ applyTheme=function(i)
 	setThemeBlur(T.glass==true)
 end
 
-local SLOT_KEYS={"style","color","targetColor","size","alpha","gap","outline","dot","rainbow","anim","interactive"}
-local function saveSlot(i)
-	local t={}
-	for _,k in ipairs(SLOT_KEYS) do t[k]=config[k] end
-	config["slot"..i]=HttpService:JSONEncode(t)
-	updateUI(); persist()
-end
-local function loadSlot(i)
-	local raw=config["slot"..i]
-	if raw=="" then return end
-	local ok,d=pcall(function() return HttpService:JSONDecode(raw) end)
-	if not ok or type(d)~="table" then return end
-	for _,k in ipairs(SLOT_KEYS) do
-		if typeof(d[k])==typeof(DEFAULTS[k]) and (type(d[k])~="number" or finiteNumber(d[k])) then config[k]=d[k] end
-	end
-	config.style=math.clamp(math.floor(config.style),1,#STYLES)
-	config.color=math.clamp(math.floor(config.color),1,#PALETTE)
-	config.targetColor=math.clamp(math.floor(config.targetColor),1,#PALETTE)
-	config.size=math.clamp(config.size,.6,2)
-	config.alpha=math.clamp(config.alpha,.2,1)
-	config.gap=math.clamp(config.gap,0,8)
-	presetIdx=0; changed()
-end
 local function stepAlpha(d)
 	config.hubAlpha=math.clamp(math.floor((config.hubAlpha+d)*100+.5)/100,0,.6)
 	updateUI(); persist()
@@ -3226,10 +3250,6 @@ end
 
 connect(X.themeD.Activated,function() config.theme=(config.theme-2)%#THEMES+1; applyTheme(config.theme); updateUI(); persist() end)
 connect(X.themeU.Activated,function() config.theme=config.theme%#THEMES+1; applyTheme(config.theme); updateUI(); persist() end)
-for i=1,4 do
-	connect(X.save[i].Activated,function() saveSlot(i) end)
-	connect(X.load[i].Activated,function() loadSlot(i) end)
-end
 connect(X.team.Activated,function() simple("teamColor") end)
 connect(X.hp.Activated,function() simple("lowHp") end)
 connect(X.rotD.Activated,function() config.rot=math.clamp(config.rot-15,-90,90); updateUI(); persist() end)
@@ -3286,16 +3306,11 @@ connect(V.applyAutoClean.Activated,function()
 SV.setAutoInterval(config.autoCleanInterval)
 updateUI(); persist()
 end)
-connect(V.fpsDetail.Activated,function()
-config.fpsReportDetail=not config.fpsReportDetail
-markFPSActivity("HISTÓRICO COMPLETO FPS",config.fpsReportDetail and "ativado" or "desativado")
-updateUI(); persist()
-end)
 connect(fpsCopyBtn.Activated,function()
 local report=buildFPSReport()
 if not report then fpsCopyMsg.Text="Aguardando amostras de FPS..."; return end
 local copied=SV.copyFPSReport(report)
-fpsCopyMsg.Text=copied and "✓ Gráfico e variações copiados" or "✗ setclipboard indisponível"
+fpsCopyMsg.Text=copied and "✓ Histórico FPS completo copiado" or "✗ setclipboard indisponível"
 end)
 connect(V.scan.Activated,function() SV.scan() end)
 connect(V.rejoinSame.Activated,function() SV.rejoinSame() end)
