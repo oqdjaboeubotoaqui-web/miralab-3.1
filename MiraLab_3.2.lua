@@ -653,13 +653,28 @@ local function setManaged(obj,prop,value)
 	if not s then return false end
 	local rec=s.applied[obj]
 	if not rec then rec={}; s.applied[obj]=rec end
-	rec[prop]=value
-	return true
-end
+		rec[prop]=value
+		return true
+	end
 
-local function removeTextureAssets(obj)
-	local cls=obj.ClassName
-	local changed=false
+	local function setIYManaged(obj,prop,value)
+		local changed=setManaged(obj,prop,value)
+		local s=gfx.snap
+		if not s then return false end
+		local rec=s.objects[obj]
+		local applied=s.applied[obj]
+		if rec and rec[prop]~=nil and applied and applied[prop]==value then
+			local force=s.forceRestore[obj]
+			if not force then force={}; s.forceRestore[obj]=force end
+			force[prop]=true
+			return changed
+		end
+		return false
+	end
+
+	local function removeTextureAssets(obj)
+		local cls=obj.ClassName
+		local changed=false
 	local function clear(prop)
 		local ok,value=pcall(function() return obj[prop] end)
 		if ok and value~="" and setManaged(obj,prop,"") then changed=true end
@@ -681,20 +696,31 @@ local function removeTextureAssets(obj)
 	elseif cls=="ParticleEmitter" or cls=="Trail" or cls=="Beam" then
 		clear("Texture")
 	end
-	return changed
-end
-
-local function handleObject(obj)
-	local P=gfx.P
-	if not gfx.active or not P then return end
-	local cls=obj.ClassName
-	if config.stripTextures and removeTextureAssets(obj) then gfx.count+=1 end
-	if config.iyAntiLag and obj:IsA("BasePart") and obj:IsDescendantOf(Workspace) then
-		if setManaged(obj,"CastShadow",false) then gfx.count+=1 end
-		if setManaged(obj,"Material",Enum.Material.Plastic) then gfx.count+=1 end
-		if setManaged(obj,"Reflectance",0) then gfx.count+=1 end
+		return changed
 	end
-	if config.profile==0 then return end
+
+		local function handleObject(obj,isAdded)
+			local P=gfx.P
+			if not gfx.active or not P then return end
+			local cls=obj.ClassName
+			if config.stripTextures then
+				if removeTextureAssets(obj) then gfx.count+=1 end
+				if obj:IsA("BasePart") and obj:IsDescendantOf(Workspace) and setManaged(obj,"Material",Enum.Material.Plastic) then gfx.count+=1 end
+			end
+			if config.iyAntiLag then
+				if obj:IsA("BasePart") and obj:IsDescendantOf(Workspace) then
+				if setIYManaged(obj,"CastShadow",false) then gfx.count+=1 end
+				if setIYManaged(obj,"Material",Enum.Material.Plastic) then gfx.count+=1 end
+				if not isAdded and setIYManaged(obj,"Reflectance",0) then gfx.count+=1 end
+			elseif obj:IsA("PostEffect") and obj:IsDescendantOf(Lighting) then
+				if setIYManaged(obj,"Enabled",false) then gfx.count+=1 end
+			elseif obj:IsDescendantOf(Workspace) then
+				local initialEffect=not isAdded and (cls=="ParticleEmitter" or cls=="Trail" or cls=="Sparkles" or cls=="Smoke" or cls=="Fire")
+				local addedEffect=isAdded and (cls=="ParticleEmitter" or cls=="Trail" or cls=="Sparkles" or cls=="Smoke" or cls=="Fire" or cls=="Beam")
+				if (initialEffect or addedEffect) and setIYManaged(obj,"Enabled",false) then gfx.count+=1 end
+			end
+		end
+		if config.profile==0 then return end
 	if PARTICLES[cls] then
 		if not config.stripParticles then return end
 		if P.particles=="strip" then
@@ -727,10 +753,10 @@ local function scanTree(root,token)
 	local n,t0=0,os.clock()
 	while #stack>0 do
 		if token~=gfx.token or not gfx.active or not running then return end
-		local inst=table.remove(stack)
-		handleObject(inst)
-		for _,ch in ipairs(inst:GetChildren()) do stack[#stack+1]=ch end
-		n+=1
+			local inst=table.remove(stack)
+			handleObject(inst,false)
+			for _,ch in ipairs(inst:GetChildren()) do stack[#stack+1]=ch end
+			n+=1
 		if n%64==0 and os.clock()-t0>.004 then
 			task.wait(); t0=os.clock()
 		end
@@ -753,42 +779,72 @@ local function setQuality(q)
 			ugs.SavedQualityLevel=savedLevel
 			if gfx.snap and ugs.SavedQualityLevel==savedLevel then gfx.snap.savedApplied=savedLevel end
 		end)
+		end
 	end
-end
 
-local function restoreGfx()
-	gfx.token+=1
+	local function setIYQuality()
+		local s=gfx.snap
+		if not s then return false end
+		local level=Enum.QualityLevel.Level01
+		local ok=pcall(function()
+			if s.render==nil then s.render=settings().Rendering.QualityLevel end
+			settings().Rendering.QualityLevel=level
+			if settings().Rendering.QualityLevel==level then
+				s.renderApplied=level
+				s.renderForceRestore=true
+			end
+		end)
+		return ok and s.renderApplied==level
+	end
+
+	local function restoreGfx()
+		gfx.token+=1
 	gfx.scanning=false
 	if not gfx.active then return end
 	gfx.active=false
 	for _,c in ipairs(gfx.conns) do c:Disconnect() end
 	table.clear(gfx.conns)
 	local s=gfx.snap
+	local lightingOrig=MV and MV.getGfxOriginal and MV.getGfxOriginal()
 	gfx.snap=nil; gfx.P=nil
 	if s then
 		for obj,rec in pairs(s.objects) do
 			local applied=s.applied[obj]
 				if applied then
+					local force=s.forceRestore[obj]
 					for prop,val in pairs(rec) do
 						local expected=applied[prop]
 						if expected~=nil then
 							pcall(function()
-								if prop=="Material" or prop=="CastShadow" or prop=="Reflectance" or obj[prop]==expected then obj[prop]=val end
+								if (force and force[prop]) or prop=="Material" or prop=="CastShadow" or prop=="Reflectance" or obj[prop]==expected then obj[prop]=val end
 							end)
 						end
 					end
 				end
 		end
-				for prop,val in pairs(s.lighting) do
-					local expected=s.lightingApplied[prop]
-					local controlledByNoFog=(MV and MV.on.nofog and (prop=="FogStart" or prop=="FogEnd"))
-					if controlledByNoFog then
-						if orig.fog then
-							if prop=="FogStart" then orig.fog.st=val else orig.fog.e=val end
+			for prop,val in pairs(s.lighting) do
+				local expected=s.lightingApplied[prop]
+				local controlledByNoFog=(MV and MV.on.nofog and (prop=="FogStart" or prop=="FogEnd"))
+				if controlledByNoFog then
+					if s.iyAntiLag then
+						if s.nofogAtStart then
+							local f=lightingOrig and lightingOrig.fog
+							local value=f and f.applied and (prop=="FogStart" and f.applied.st or f.applied.e)
+							if value~=nil then pcall(function() Lighting[prop]=value end) end
+						elseif lightingOrig and lightingOrig.fog then
+							if prop=="FogStart" then lightingOrig.fog.st=val else lightingOrig.fog.e=val end
 						end
-					elseif expected~=nil then
-						pcall(function() if Lighting[prop]==expected then Lighting[prop]=val end end)
+					elseif lightingOrig and lightingOrig.fog then
+						if prop=="FogStart" then lightingOrig.fog.st=val else lightingOrig.fog.e=val end
 					end
+				elseif s.iyAntiLag and prop=="GlobalShadows" and MV and MV.on.fullbright then
+					pcall(function() Lighting.GlobalShadows=false end)
+				elseif s.lightingForce and s.lightingForce[prop] then
+					local preserveNoFogRestore=s.iyAntiLag and s.nofogAtStart and not (MV and MV.on.nofog) and (not lightingOrig or lightingOrig.fog==nil) and (prop=="FogStart" or prop=="FogEnd")
+					if not preserveNoFogRestore then pcall(function() Lighting[prop]=val end) end
+				elseif expected~=nil then
+					pcall(function() if Lighting[prop]==expected then Lighting[prop]=val end end)
+				end
 			end
 		if s.terrain then
 			for prop,val in pairs(s.terrain.props) do
@@ -798,10 +854,10 @@ local function restoreGfx()
 				end
 			end
 		end
-		if s.render~=nil and s.renderApplied~=nil then
-			pcall(function()
-				if settings().Rendering.QualityLevel==s.renderApplied then settings().Rendering.QualityLevel=s.render end
-			end)
+			if s.render~=nil and s.renderApplied~=nil then
+				pcall(function()
+					if s.renderForceRestore or settings().Rendering.QualityLevel==s.renderApplied then settings().Rendering.QualityLevel=s.render end
+				end)
 		end
 		if s.saved~=nil and s.savedApplied~=nil then
 			pcall(function()
@@ -834,8 +890,10 @@ applyProfile=function()
 	gfx.token+=1
 	local token=gfx.token
 	gfx.active=true; gfx.P=P
-	gfx.snap={objects=setmetatable({},{__mode="k"}),applied=setmetatable({},{__mode="k"}),lighting={},lightingApplied={},terrain=nil,render=nil,renderApplied=nil,saved=nil,savedApplied=nil}
-	local s=gfx.snap
+		gfx.snap={objects=setmetatable({},{__mode="k"}),applied=setmetatable({},{__mode="k"}),forceRestore=setmetatable({},{__mode="k"}),lighting={},lightingApplied={},lightingForce={},terrain=nil,render=nil,renderApplied=nil,saved=nil,savedApplied=nil}
+		local s=gfx.snap
+		s.iyAntiLag=config.iyAntiLag==true
+		s.nofogAtStart=MV and MV.on.nofog==true
 
 	if config.profile~=0 then
 	local function setLighting(prop,val)
@@ -896,11 +954,30 @@ applyProfile=function()
 			Color=Color3.fromRGB(199,210,230),Decay=Color3.fromRGB(92,105,130)})
 	end
 
-	end
+		end
 
-	if config.iyAntiLag then
-		local t=Workspace:FindFirstChildOfClass("Terrain")
-		if t then
+		if config.iyAntiLag then
+			setIYQuality()
+			local function setYieldLighting(prop,value)
+				pcall(function()
+					if s.lighting[prop]==nil then
+						local original=Lighting[prop]
+						local mvOrig=MV and MV.getGfxOriginal and MV.getGfxOriginal()
+						if prop=="GlobalShadows" and MV and MV.on.fullbright and mvOrig and mvOrig.fb and mvOrig.fb.GlobalShadows~=nil then original=mvOrig.fb.GlobalShadows end
+						s.lighting[prop]=original
+					end
+					Lighting[prop]=value
+					if Lighting[prop]==value then
+						s.lightingApplied[prop]=value
+						s.lightingForce[prop]=true
+					end
+				end)
+			end
+			setYieldLighting("GlobalShadows",false)
+			setYieldLighting("FogStart",9e9)
+			setYieldLighting("FogEnd",9e9)
+			local t=Workspace:FindFirstChildOfClass("Terrain")
+			if t then
 			if not s.terrain then s.terrain={obj=t,props={},applied={},forceRestore=true} else s.terrain.forceRestore=true end
 			for _,prop in ipairs({"WaterWaveSize","WaterWaveSpeed","WaterReflectance","WaterTransparency"}) do
 				if s.terrain.props[prop]==nil then pcall(function() s.terrain.props[prop]=t[prop] end) end
@@ -917,9 +994,9 @@ applyProfile=function()
 			setYieldTerrain("WaterTransparency",1)
 		end
 	end
-	
-	table.insert(gfx.conns,Workspace.DescendantAdded:Connect(handleObject))
-	table.insert(gfx.conns,Lighting.DescendantAdded:Connect(handleObject))
+
+		table.insert(gfx.conns,Workspace.DescendantAdded:Connect(function(obj) handleObject(obj,true) end))
+		table.insert(gfx.conns,Lighting.DescendantAdded:Connect(function(obj) handleObject(obj,true) end))
 
 	gfx.scanning=true
 	task.spawn(function()
@@ -937,8 +1014,8 @@ function AL.vacuumOnce()
 	for _,d in ipairs(Workspace:GetDescendants()) do
 		if d:IsA("Explosion") then pcall(function() d:Destroy() end); n+=1 end
 	end
-	return n
-end
+		return n
+	end
 
             
                                                                                                                       
@@ -1132,6 +1209,7 @@ MV=(function()
 	local KEYS={"speed","fly","jump","grav","fov","noclip","ijump","ctp","antivoid","uppercut","shiftlock","zoom","fullbright","nofog","espAll","esp","spec","antifling"}
 	for _,k in ipairs(KEYS) do M.on[k]=false end
 	local orig,ncSet,esp,espConns={},{},{},{}
+	function M.getGfxOriginal() return orig end
 	local lastSafe
 	local afSet,afLast,afFrame={},nil,0
 	local acc=0
@@ -1388,13 +1466,17 @@ MV=(function()
 				if not gfx.active then
 					if orig.fb.GlobalShadows==nil then orig.fb.GlobalShadows=Lighting.GlobalShadows end
 					orig.fbApplied.GlobalShadows=false
+				elseif gfx.snap and gfx.snap.iyAntiLag and gfx.snap.lighting.GlobalShadows~=nil then
+					if orig.fb.GlobalShadows==nil then orig.fb.GlobalShadows=gfx.snap.lighting.GlobalShadows end
+					orig.fbApplied.GlobalShadows=false
 				end
 				for k,v in pairs(orig.fbApplied) do pcall(function() Lighting[k]=v end) end
 			elseif orig.fb then
 				for k,v in pairs(orig.fb) do
 					local applied=orig.fbApplied and orig.fbApplied[k]
-					if applied~=nil then pcall(function() if Lighting[k]==applied then Lighting[k]=v end end) end
+					if applied~=nil and not (k=="GlobalShadows" and config.iyAntiLag) then pcall(function() if Lighting[k]==applied then Lighting[k]=v end end) end
 				end
+				if config.iyAntiLag then pcall(function() Lighting.GlobalShadows=false end) end
 				orig.fb=nil; orig.fbApplied=nil
 			end
 		end
@@ -1402,7 +1484,13 @@ MV=(function()
 			M.on.nofog=on
 			if on then
 				if not orig.fog then
-					orig.fog={e=Lighting.FogEnd,st=Lighting.FogStart,atm={},applied={e=1e6,st=0}}
+					local fogEnd,fogStart=Lighting.FogEnd,Lighting.FogStart
+					local s=gfx.snap
+					if config.iyAntiLag and s and s.iyAntiLag then
+						if s.lighting.FogEnd~=nil then fogEnd=s.lighting.FogEnd end
+						if s.lighting.FogStart~=nil then fogStart=s.lighting.FogStart end
+					end
+					orig.fog={e=fogEnd,st=fogStart,atm={},applied={e=1e6,st=0}}
 					for _,a in ipairs(Lighting:GetChildren()) do
 						if a:IsA("Atmosphere") then orig.fog.atm[a]={original={a.Density,a.Haze},applied={0,0}} end
 					end
@@ -1418,7 +1506,7 @@ MV=(function()
 					pcall(function() if a.Haze==v.applied[2] then a.Haze=v.original[2] end end)
 				end end
 					orig.fog=nil
-					if gfx.active and config.profile~=0 and applyProfile then applyProfile() end
+					if gfx.active and (config.profile~=0 or config.stripTextures or config.iyAntiLag) and applyProfile then applyProfile() end
 				end
 			end
 			                                                                                                              
@@ -2953,6 +3041,7 @@ local function setQ(delta)
 	config.quality=math.clamp(config.quality+delta,1,10)
 	markFPSActivity("QUALIDADE GRÁFICA",tostring(config.quality))
 	setQuality(config.quality)
+	if config.iyAntiLag then setIYQuality() end
 	updateUI(); persist()
 end
 
@@ -2999,6 +3088,7 @@ connect(qUp.Activated,function() setQ(1) end)
 		connect(savedQBtn.Activated,function()
 			config.savedQuality=not config.savedQuality
 			if config.profile~=0 then setQuality(config.quality) end
+			if config.iyAntiLag then setIYQuality() end
 			if not config.savedQuality and gfx.snap and gfx.snap.saved~=nil and gfx.snap.savedApplied~=nil then
 				pcall(function()
 					local ugs=UserSettings():GetService("UserGameSettings")
@@ -3349,7 +3439,7 @@ task.spawn(function()
 		if fd and fd.autoReconnect==true and userConfigRevision==revisionAtLoad then adopt(fd) end
 	if not running then return end
 	applyStyle()
-	if config.profile~=0 then applyProfile() end
+	if config.profile~=0 or config.stripTextures or config.iyAntiLag then applyProfile() end
 	applyGrade(config.grade or 1)
 	applyTheme(config.theme)
 	if config.autoReconnect then SV.setAutoHub(true) end
