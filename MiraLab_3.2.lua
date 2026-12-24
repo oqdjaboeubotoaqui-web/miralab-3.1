@@ -689,7 +689,11 @@ local function handleObject(obj)
 	if not gfx.active or not P then return end
 	local cls=obj.ClassName
 	if config.stripTextures and removeTextureAssets(obj) then gfx.count+=1 end
-	if config.iyAntiLag and obj:IsA("BasePart") and obj:IsDescendantOf(Workspace) and setManaged(obj,"Material",Enum.Material.Plastic) then gfx.count+=1 end
+	if config.iyAntiLag and obj:IsA("BasePart") and obj:IsDescendantOf(Workspace) then
+		if setManaged(obj,"CastShadow",false) then gfx.count+=1 end
+		if setManaged(obj,"Material",Enum.Material.Plastic) then gfx.count+=1 end
+		if setManaged(obj,"Reflectance",0) then gfx.count+=1 end
+	end
 	if config.profile==0 then return end
 	if PARTICLES[cls] then
 		if not config.stripParticles then return end
@@ -769,7 +773,7 @@ local function restoreGfx()
 						local expected=applied[prop]
 						if expected~=nil then
 							pcall(function()
-								if prop=="Material" or obj[prop]==expected then obj[prop]=val end
+								if prop=="Material" or prop=="CastShadow" or prop=="Reflectance" or obj[prop]==expected then obj[prop]=val end
 							end)
 						end
 					end
@@ -786,11 +790,11 @@ local function restoreGfx()
 						pcall(function() if Lighting[prop]==expected then Lighting[prop]=val end end)
 					end
 			end
-		if s.terrain and s.terrain.obj.Parent then
+		if s.terrain then
 			for prop,val in pairs(s.terrain.props) do
 				local expected=s.terrain.applied[prop]
 				if expected~=nil then
-					pcall(function() if s.terrain.obj[prop]==expected then s.terrain.obj[prop]=val end end)
+					pcall(function() if s.terrain.forceRestore or s.terrain.obj[prop]==expected then s.terrain.obj[prop]=val end end)
 				end
 			end
 		end
@@ -894,6 +898,26 @@ applyProfile=function()
 
 	end
 
+	if config.iyAntiLag then
+		local t=Workspace:FindFirstChildOfClass("Terrain")
+		if t then
+			if not s.terrain then s.terrain={obj=t,props={},applied={},forceRestore=true} else s.terrain.forceRestore=true end
+			for _,prop in ipairs({"WaterWaveSize","WaterWaveSpeed","WaterReflectance","WaterTransparency"}) do
+				if s.terrain.props[prop]==nil then pcall(function() s.terrain.props[prop]=t[prop] end) end
+			end
+			local function setYieldTerrain(prop,value)
+				pcall(function()
+					t[prop]=value
+					if t[prop]==value then s.terrain.applied[prop]=value end
+				end)
+			end
+			setYieldTerrain("WaterWaveSize",0)
+			setYieldTerrain("WaterWaveSpeed",0)
+			setYieldTerrain("WaterReflectance",0)
+			setYieldTerrain("WaterTransparency",1)
+		end
+	end
+	
 	table.insert(gfx.conns,Workspace.DescendantAdded:Connect(handleObject))
 	table.insert(gfx.conns,Lighting.DescendantAdded:Connect(handleObject))
 
