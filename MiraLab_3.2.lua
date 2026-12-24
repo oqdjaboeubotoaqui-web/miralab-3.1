@@ -660,9 +660,6 @@ end
 local function removeTextureAssets(obj)
 	local cls=obj.ClassName
 	local changed=false
-	if obj:IsA("BasePart") and obj.Material~=Enum.Material.Plastic and setManaged(obj,"Material",Enum.Material.Plastic) then
-		changed=true
-	end
 	local function clear(prop)
 		local ok,value=pcall(function() return obj[prop] end)
 		if ok and value~="" and setManaged(obj,prop,"") then changed=true end
