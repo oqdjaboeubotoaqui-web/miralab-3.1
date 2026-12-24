@@ -705,10 +705,11 @@ local function setManaged(obj,prop,value)
 			local cls=obj.ClassName
 			if config.stripTextures then
 				if removeTextureAssets(obj) then gfx.count+=1 end
-				if obj:IsA("BasePart") and obj:IsDescendantOf(Workspace) and setManaged(obj,"Material",Enum.Material.Plastic) then gfx.count+=1 end
 			end
 			if config.iyAntiLag then
-				if obj:IsA("BasePart") and obj:IsDescendantOf(Workspace) then
+				if cls=="Decal" or cls=="Texture" then
+					if setIYManaged(obj,"Transparency",1) then gfx.count+=1 end
+				elseif obj:IsA("BasePart") and obj:IsDescendantOf(Workspace) then
 				if setIYManaged(obj,"CastShadow",false) then gfx.count+=1 end
 				if setIYManaged(obj,"Material",Enum.Material.Plastic) then gfx.count+=1 end
 				if not isAdded and setIYManaged(obj,"Reflectance",0) then gfx.count+=1 end
